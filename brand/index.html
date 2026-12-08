@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expenser · Brand</title>
+  <link rel="icon" type="image/svg+xml" href="expenser-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #0B1020; --ink-2: #4A5368; --line: #E4E7F0; --bg: #F3F4FA; --brand: #4433E0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px 80px; }
+    header.hero {
+      background: radial-gradient(900px 420px at 15% 0%, rgba(106,92,255,.55), transparent 60%), radial-gradient(700px 400px at 100% 100%, rgba(18,192,142,.35), transparent 60%), #0B0D1F;
+      color: #fff; padding: 72px 28px 84px; text-align: center; position: relative; overflow: hidden;
+    }
+    header.hero img { width: 168px; height: 168px; border-radius: 40px; box-shadow: 0 40px 80px -30px rgba(106,92,255,.9); }
+    header.hero h1 { font-size: 64px; letter-spacing: -.045em; margin: 26px 0 6px; font-weight: 800; }
+    header.hero p { color: rgba(255,255,255,.72); font-size: 18px; margin: 0; font-weight: 500; }
+    .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 64px 0 10px; }
+    h2 { font-size: 30px; letter-spacing: -.03em; margin: 0 0 14px; }
+    p.lead { color: var(--ink-2); font-size: 16.5px; line-height: 1.6; max-width: 720px; margin: 0 0 24px; }
+    .grid { display: grid; gap: 18px; }
+    .g2 { grid-template-columns: repeat(2, 1fr); }
+    .g3 { grid-template-columns: repeat(3, 1fr); }
+    .g4 { grid-template-columns: repeat(4, 1fr); }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 28px; display: grid; place-items: center; min-height: 220px; position: relative; }
+    .panel.dark { background: #0B0D1F; border-color: #0B0D1F; }
+    .panel.brand { background: linear-gradient(135deg, #6A5CFF, #4433E0 55%, #2A1C9E); border: 0; }
+    .panel .tag { position: absolute; left: 18px; top: 14px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+    .panel.dark .tag, .panel.brand .tag { color: rgba(255,255,255,.6); }
+    .panel img { max-width: 100%; }
+    .story { display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 28px; padding: 32px; }
+    .story svg { width: 100%; height: auto; }
+    .story ol { margin: 0; padding-left: 20px; color: var(--ink-2); line-height: 1.7; font-size: 15.5px; }
+    .story b { color: var(--ink); }
+    .sizes { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+    .sizes figure { margin: 0; text-align: center; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+    .sizes img { display: block; margin: 0 auto 8px; box-shadow: 0 10px 30px -14px rgba(36,28,120,.5); }
+    .sw { border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+    .sw i { display: block; height: 110px; }
+    .sw div { padding: 12px 14px; font-size: 13px; }
+    .sw b { display: block; font-size: 14px; }
+    .sw span { color: var(--ink-2); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+    .type { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 28px; }
+    .type .big { font-size: 56px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+    .type .row { display: flex; gap: 24px; align-items: baseline; border-top: 1px solid var(--line); padding: 14px 0; }
+    .type .row:first-of-type { border-top: 0; }
+    .type .k { width: 140px; flex: none; font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .08em; }
+    .phone-icons { display: flex; gap: 22px; padding: 26px; border-radius: 28px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%23f9c58d"/><stop offset="1" stop-color="%23f492f0"/></linearGradient></defs><rect width="400" height="200" fill="url(%23g)"/></svg>') center/cover; }
+    .phone-icons figure { margin: 0; text-align: center; color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+    .phone-icons img, .phone-icons .ph { width: 64px; height: 64px; border-radius: 15px; display: block; margin-bottom: 6px; }
+    .phone-icons .ph { background: rgba(255,255,255,.35); }
+    .dl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .dl a { text-decoration: none; color: var(--brand); font-weight: 700; font-size: 14px; background: #ECEAFF; padding: 10px 14px; border-radius: 12px; }
+    footer { text-align: center; color: var(--ink-2); font-size: 13px; margin-top: 64px; }
+    @media (max-width: 760px) { .g2, .g3, .g4 { grid-template-columns: 1fr 1fr; } .story { grid-template-columns: 1fr; } header.hero h1 { font-size: 46px; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <img src="expenser-icon.svg" alt="Expenser app icon">
+    <h1>Expenser</h1>
+    <p>Track · Plan · Claim — the brand at a glance</p>
+  </header>
+
+  <div class="wrap">
+    <div class="eyebrow">The idea</div>
+    <h2>An E that is also a wallet</h2>
+    <div class="story">
+      <svg viewBox="96 96 320 320" aria-hidden="true">
+        <rect x="96" y="96" width="320" height="320" rx="72" fill="#F3F4FA"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M362 150 H206 Q150 150 150 206 V306 Q150 362 206 362 H362" stroke="#4433E0" stroke-width="56"/>
+          <path d="M150 256 H262" stroke="#6A5CFF" stroke-width="56"/>
+        </g>
+        <circle cx="349" cy="256" r="36" fill="#12C08E"/>
+      </svg>
+      <ol>
+        <li><b>The frame</b> is the body of a wallet, open on one side, and reads as the spine and arms of an <b>E</b>.</li>
+        <li><b>The middle bar</b> is the wallet's clasp: the moment you note an expense.</li>
+        <li><b>The mint coin</b> is the money itself. Mint is also the app's colour for "under budget" and "claimed".</li>
+        <li><b>Indigo</b> carries trust and calm, which money apps need; the soft gradient and rounded strokes keep it friendly.</li>
+      </ol>
+    </div>
+
+    <div class="eyebrow">Logo</div>
+    <h2>Lockups</h2>
+    <div class="grid g2">
+      <div class="panel"><span class="tag">Primary, on light</span><img src="expenser-logo-horizontal.svg" alt="Expenser horizontal logo" style="width:86%"></div>
+      <div class="panel dark"><span class="tag">Primary, on dark</span><img src="expenser-logo-horizontal-dark.svg" alt="Expenser horizontal logo on dark" style="width:86%"></div>
+      <div class="panel"><span class="tag">App icon</span><img src="expenser-icon.svg" alt="Expenser icon" width="150" height="150"></div>
+      <div class="panel brand"><span class="tag">One colour mark</span><img src="expenser-mark-mono.svg" alt="" width="150" height="150" style="filter: brightness(0) invert(1)"></div>
+    </div>
+    <div class="dl">
+      <a href="expenser-icon.svg" download>Icon (SVG)</a>
+      <a href="../icons/icon-1024.png" download>Icon 1024 px (PNG)</a>
+      <a href="expenser-logo-horizontal.svg" download>Horizontal logo (SVG)</a>
+      <a href="expenser-logo-horizontal-dark.svg" download>Horizontal logo, dark (SVG)</a>
+      <a href="expenser-mark-mono.svg" download>One colour mark (SVG)</a>
+    </div>
+
+    <div class="eyebrow">App icon</div>
+    <h2>On the home screen</h2>
+    <div class="grid g2">
+      <div class="phone-icons">
+        <figure><span class="ph"></span>Photos</figure>
+        <figure><img src="../icons/apple-touch-icon.png" alt="">Expenser</figure>
+        <figure><span class="ph"></span>Notes</figure>
+        <figure><span class="ph"></span>Maps</figure>
+      </div>
+      <div class="panel" style="min-height:0">
+        <div class="sizes">
+          <figure><img src="expenser-icon.svg" width="120" height="120" alt="">120</figure>
+          <figure><img src="expenser-icon.svg" width="64" height="64" alt="">64</figure>
+          <figure><img src="expenser-icon.svg" width="40" height="40" alt="">40</figure>
+          <figure><img src="expenser-icon.svg" width="24" height="24" alt="" style="box-shadow:none">24</figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow">Colour</div>
+    <h2>Palette</h2>
+    <div class="grid g4">
+      <div class="sw"><i style="background:linear-gradient(135deg,#6A5CFF,#4433E0 55%,#2A1C9E)"></i><div><b>Expenser Indigo</b><span>#6A5CFF → #2A1C9E</span></div></div>
+      <div class="sw"><i style="background:linear-gradient(135deg,#6BFFD8,#12C08E)"></i><div><b>Coin Mint</b><span>#6BFFD8 → #12C08E</span></div></div>
+      <div class="sw"><i style="background:#0B1020"></i><div><b>Ink</b><span>#0B1020</span></div></div>
+      <div class="sw"><i style="background:#F3F4FA"></i><div><b>Cloud</b><span>#F3F4FA</span></div></div>
+      <div class="sw"><i style="background:#F59E0B"></i><div><b>Due amber</b><span>#F59E0B</span></div></div>
+      <div class="sw"><i style="background:#E5484D"></i><div><b>Over red</b><span>#E5484D</span></div></div>
+      <div class="sw"><i style="background:#ECEAFF"></i><div><b>Indigo soft</b><span>#ECEAFF</span></div></div>
+      <div class="sw"><i style="background:#090C16"></i><div><b>Night</b><span>#090C16</span></div></div>
+    </div>
+
+    <div class="eyebrow">Type</div>
+    <h2>Plus Jakarta Sans</h2>
+    <div class="type">
+      <div class="row"><span class="k">Display 800</span><span class="big">Rs 126,600</span></div>
+      <div class="row"><span class="k">Title 800</span><span style="font-size:28px;font-weight:800;letter-spacing:-.03em">Where it went</span></div>
+      <div class="row"><span class="k">Body 500</span><span style="font-size:16px;font-weight:500;color:#4A5368">Plan each month, then note what you really spent.</span></div>
+      <div class="row"><span class="k">Numbers</span><span style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums">1,234,567 · 89,010 · 2,345</span></div>
+    </div>
+
+    <footer>Expenser brand sheet · v1.0</footer>
+  </div>
+</body>
+</html>

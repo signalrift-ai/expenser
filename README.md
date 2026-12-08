@@ -1,0 +1,74 @@
+# Expenser
+
+A mobile expense tracker and budget manager. It runs in the phone's browser and installs to the home screen like a normal app. It works offline, and all data stays on the device.
+
+## What it does
+
+**Expenses**
+- Note each expense with an **Expected** amount and an **Actual** amount, side by side.
+- The **Sheet view** on the Expenses tab shows the month as columns: Item · Expected · Actual · Diff, with totals.
+- **Reusable titles**: save titles such as "Petrol" or "Electricity Bill" with a default category, payment method and expected amount. Picking one fills the form in for you.
+- **Categories**: Fuel, Grocery, Eat Outs Friends, Eat Outs Family, Clothing, School Fees, Mobile Bills, Utility Bills and Other. You can add your own, each with an icon, a colour and a budget.
+- **Paid with**: Debit Card, Credit Card, Cash and Direct Bank Account. You can add others such as JazzCash, Easypaisa or Cheque.
+- **Due dates**: set a due date on any expense. Unpaid ones show on Home and under More → Due dates (Overdue, Next 7 days, Later), each with a one-tap "Mark paid".
+- **Claims**: switch on "Claim this amount" when you paid for something someone else owes you. Write who owes you, then tick **Claimed** when the money comes back. More → Claims groups pending claims by person and has a "Mark all" button.
+
+**Insights**
+- **Monthly**: totals and percentages by category on a donut chart, with budget progress, expected vs actual for each category, a payment-method breakdown and a six-month trend.
+- **Date range**: pick any From and To dates and any categories, for example *Grocery from 2nd Nov 2025 to 8th Aug 2026*. You see the amount, its share of all spending in that period, the number of entries, the average per month and per day, a month-by-month chart, the top items and how you paid.
+
+**Budget manager**
+- A monthly budget, either for every month or for one month only. Home shows how much is left and a safe amount to spend per day.
+- A budget for each category, with warnings when you go over.
+- Income per month, with the amount saved or overspent.
+- **Plan a month** from your saved titles, or **copy last month** as expected amounts.
+- **Savings goals** with progress rings and the amount to save per month to reach each goal.
+
+**Data**
+- Back up to a `.json` file and restore from it. Export to CSV for Excel or Google Sheets.
+- Light and dark mode. The currency is configurable (Rs by default).
+
+## Run it on your computer
+
+```bash
+cd "Expenser"
+python3 -m http.server 5178
+```
+
+Then open http://localhost:5178
+
+## Install it on your phone
+
+The app needs to be served over **https** before a phone can install it. The easiest way is GitHub Pages, which is how IM-PROVE is hosted:
+
+1. Create a repository, for example `expenser`, and upload everything in this folder.
+2. In the repository, go to **Settings → Pages**, set the source to **Deploy from a branch**, choose `main` and `/ (root)`, then save.
+3. Open `https://YOUR-USERNAME.github.io/expenser/` on your phone.
+   - **iPhone (Safari)**: tap Share, then **Add to Home Screen**.
+   - **Android (Chrome)**: tap ⋮, then **Install app**.
+
+Netlify Drop or Vercel also work: drag this folder onto either and open the URL they give you.
+
+> Your data lives on the phone, in that browser's storage. Use **More → Back up data** now and then, and restore the file if you change phones.
+
+## Updating
+
+When you change any file, bump `VERSION` in `sw.js` (for example `expenser-v1.0.1`). Installed copies then pick up the new version.
+
+## Files
+
+```
+index.html              App shell
+styles.css              Design system and components
+app.js                  Router, actions, start-up
+js/icons.js             Icon set
+js/core.js              Data model, storage, calculations, sample data
+js/ui.js                Bottom sheets, toasts, charts, shared components
+js/screens.js           Home, Expenses, Insights
+js/pages.js             More, Budget, Claims, Due dates, Goals, lists
+js/forms.js             Expense form and all editors
+sw.js                   Offline support
+manifest.webmanifest    Install settings
+icons/                  App icons (SVG + PNG)
+brand/                  Logo files and the brand sheet (open brand/index.html)
+```
