@@ -53,7 +53,7 @@ Netlify Drop or Vercel also work: drag this folder onto either and open the URL 
 
 ## Updating
 
-When you change any file, bump `VERSION` in `sw.js` (for example `expenser-v1.0.1`). Installed copies then pick up the new version.
+When you change any file, bump the version in three places so installed copies pick it up: `VERSION` in `sw.js` (for example `expenser-v1.2.1`), `APP_VERSION` in `js/core.js`, and the `?v=` on every script and stylesheet link in `index.html`. The `?v=` gives each release new file addresses, so a phone can't mix old cached scripts with new ones.
 
 ## Files
 

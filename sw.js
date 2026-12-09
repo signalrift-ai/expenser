@@ -1,5 +1,5 @@
 /* Expenser service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'expenser-v1.1.2';
+const VERSION = 'expenser-v1.2.0';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './js/icons.js', './js/core.js', './js/ui.js', './js/screens.js', './js/pages.js', './js/forms.js', './js/promo.js',
@@ -7,7 +7,8 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' so the offline copy is fresh, not a browser-cached older file.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

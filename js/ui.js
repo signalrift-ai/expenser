@@ -110,8 +110,7 @@ function expenseBadges(e) {
 
 function expenseRow(e, { showDate = false } = {}) {
   const c = catById(e.categoryId);
-  const m = methodById(e.methodId);
-  const sub = [showDate ? fmtDate(e.date, { year: false }) : '', c.name, m ? m.name : ''].filter(Boolean);
+  const sub = [showDate ? fmtDate(e.date, { year: false }) : '', c.name].filter(Boolean);
   const hasActual = e.actual != null;
   return `<button class="row" type="button" data-act="edit-expense" data-id="${e.id}">
     ${bubble(c.icon, c.color)}

@@ -265,6 +265,16 @@ button.row:active, a.row:active { background: var(--surface-2); }
 .row-amt.plan { color: var(--text-3); font-weight: 650; }
 .row-exp { font-size: 11.5px; color: var(--text-3); font-weight: 600; white-space: nowrap; margin-top: 2px; }
 .row .chev { color: var(--text-3); }
+/* to-do rows: tick the circle to mark a bill paid */
+.todo-row { padding-left: 6px; }
+.tick { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.tick span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border-strong); display: grid; place-items: center; color: transparent; transition: all .18s var(--ease); }
+.tick:hover span { border-color: var(--mint); color: var(--mint); }
+.tick:active span { background: var(--mint); border-color: var(--mint); color: #fff; transform: scale(.94); }
+.row-main[data-act] { text-align: left; }
+.due-text { font-weight: 650; }
+.due-text.danger { color: var(--danger-text); }
+.due-text.warn { color: var(--warn-text); }
 .sep-dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
 
 .day-head { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 4px 8px; font-size: 12.5px; font-weight: 750; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
@@ -443,7 +453,10 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .grid-2 > * { min-width: 0; }
 input[type="date"].input { min-width: 0; max-width: 100%; padding-right: 10px; font-size: 15px; }
 
-.amounts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.amounts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 18px; }
+.amounts.one { grid-template-columns: minmax(0, 1fr); }
+.amounts.one .amount-box.actual { padding: 14px 16px 12px; }
+.amounts.one .amount-box.actual input { font-size: 34px; }
 .amount-box { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 18px; padding: 12px 14px 10px; transition: border-color .15s, box-shadow .15s; }
 [data-theme="dark"] .amount-box { background: var(--surface-3); }
 .amount-box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
@@ -484,6 +497,14 @@ input[type="date"].input { min-width: 0; max-width: 100%; padding-right: 10px; f
 .check-hit { width: 44px; height: 44px; display: grid; place-items: center; margin: -7px; flex: none; }
 
 .suggest { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+/* one sideways-scrolling line of chips inside sheets, so long lists don't push the form down */
+.sheet .chips.scroll { position: relative; margin-left: -20px; margin-right: -20px; padding: 2px 20px 4px; scroll-padding-inline: 20px; }
+.sheet .suggest.chips.scroll { margin-top: 10px; }
+.chip.extra:not(.on) { color: var(--text-2); }
+.extra-panel { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 16px; animation: fadeDown .22s var(--ease-out); }
+[data-theme="dark"] .extra-panel { background: var(--surface-3); }
+.extra-panel .input { background: var(--surface); }
+.extra-panel .toggle-row { background: var(--surface); cursor: pointer; }
 .suggest:empty { display: none; }
 .suggest .chip { min-height: 38px; font-size: 13px; border-radius: 10px; }
 

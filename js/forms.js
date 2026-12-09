@@ -24,68 +24,75 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
   const onExpenses = (location.hash || '').startsWith('#/expenses');
   const defDate = onExpenses && ui.month !== thisMonth() ? monthStart(ui.month) : todayISO();
   const e = editing ? structuredClone(editing) : {
-    title: '', categoryId: '', methodId: '', expected: null, actual: null, date: defDate, dueDate: null, paid: true, note: '',
+    title: '', categoryId: '', methodId: '', expected: null, actual: null, date: defDate, dueDate: null, paid: false, note: '',
     ...preset, claim: { on: false, from: '', claimed: false, claimedAt: null, ...(preset.claim || {}) },
   };
-  const f = { cat: e.categoryId, method: e.methodId, paidTouched: !!editing, claimOn: !!e.claim.on, claimed: !!e.claim.claimed };
+  const f = { cat: e.categoryId, method: e.methodId, claimed: !!e.claim.claimed };
+  // Optional parts stay folded away until they are needed (or already have a value).
+  const extra = { expected: e.expected != null, due: !!e.dueDate, claim: !!e.claim.on, note: !!e.note };
   const c = cur();
+  const EXTRAS = [
+    { id: 'expected', icon: 'target', name: 'Expected amount', color: 'var(--brand)' },
+    { id: 'due', icon: 'clock', name: 'Due date', color: 'var(--warn)' },
+    { id: 'claim', icon: 'handCoins', name: 'Claim it back', color: 'var(--mint)' },
+    { id: 'note', icon: 'edit', name: 'Note', color: 'var(--text-2)' },
+  ];
 
   const body = `
-    <div class="amounts">
-      <label class="amount-box"><span class="k">${ic('target', 14, 2.4)}Expected</span><span class="row-in"><span class="cur">${esc(c)}</span><input name="expected" inputmode="decimal" placeholder="0" value="${amountVal(e.expected)}" aria-label="Expected amount"></span></label>
-      <label class="amount-box actual"><span class="k">${ic('wallet', 14, 2.4)}Actual</span><span class="row-in"><span class="cur">${esc(c)}</span><input name="actual" inputmode="decimal" placeholder="0" value="${amountVal(e.actual)}" aria-label="Actual amount" ${editing ? '' : 'autofocus'}></span></label>
+    <div class="amounts ${extra.expected ? '' : 'one'}" data-amounts>
+      <label class="amount-box" data-exp-box ${extra.expected ? '' : 'hidden'}><span class="k">${ic('target', 14, 2.4)}Expected</span><span class="row-in"><span class="cur">${esc(c)}</span><input name="expected" inputmode="decimal" placeholder="0" value="${amountVal(e.expected)}" aria-label="Expected amount"></span></label>
+      <label class="amount-box actual"><span class="k">${ic('wallet', 14, 2.4)}<span data-actual-k>${extra.expected ? 'Actual' : 'Amount'}</span></span><span class="row-in"><span class="cur">${esc(c)}</span><input name="actual" inputmode="decimal" placeholder="0" value="${amountVal(e.actual)}" aria-label="Amount spent" ${editing ? '' : 'autofocus'}></span></label>
     </div>
 
     <div class="field">
-      <label class="lbl" for="fTitle">Title</label>
+      <label class="lbl" for="fTitle">What was it for?</label>
       <input class="input" id="fTitle" name="title" placeholder="e.g. Petrol, Monthly Grocery" autocomplete="off" value="${esc(e.title)}" maxlength="80">
-      <div class="suggest" data-suggest></div>
+      <div class="suggest chips scroll" data-suggest></div>
       <label class="flex small" data-save-title style="display:none;margin:10px 2px 0;font-weight:650;color:var(--text-2);gap:8px;min-height:32px;cursor:pointer">
-        <input type="checkbox" name="saveTitle" style="width:18px;height:18px;accent-color:var(--brand)"> <span>Save this title for quick reuse</span>
+        <input type="checkbox" name="saveTitle" style="width:18px;height:18px;accent-color:var(--brand)"> <span>Save for quick add</span>
       </label>
     </div>
 
     <div class="field">
       <div class="lbl">Category</div>
-      <div class="chips" data-cats>${catChipsHTML(f.cat)}</div>
+      <div class="chips scroll" data-cats>${catChipsHTML(f.cat)}</div>
     </div>
 
     <div class="field">
       <div class="lbl">Paid with <span class="opt">optional</span></div>
-      <div class="chips" data-methods>${methodChipsHTML(f.method)}</div>
+      <div class="chips scroll" data-methods>${methodChipsHTML(f.method)}</div>
     </div>
 
-    <div class="grid-2">
-      <label class="field"><span class="lbl">Date</span><input class="input" type="date" name="date" value="${e.date}" required></label>
-      <div class="field"><label class="lbl" for="fDue">Due date <span class="opt">optional</span></label>
-        <div class="input-wrap"><input class="input" id="fDue" type="date" name="dueDate" value="${e.dueDate || ''}">
-        <button type="button" class="clear" data-clear-due aria-label="Clear due date" style="${e.dueDate ? '' : 'display:none'}">${ic('x', 16, 2.4)}</button></div>
-      </div>
+    <label class="field"><span class="lbl">Date</span><input class="input" type="date" name="date" value="${e.date}" required></label>
+
+    <div class="field">
+      <div class="lbl">Add more <span class="opt">optional</span></div>
+      <div class="chips" data-extras>${EXTRAS.map((x) => `<button type="button" class="chip extra ${extra[x.id] ? 'on' : ''}" style="--c:${x.color}" data-extra="${x.id}" aria-pressed="${extra[x.id]}">${ic(x.icon, 16)}${x.name}</button>`).join('')}</div>
     </div>
 
-    <div class="toggle-group">
-      <div class="toggle-row">
-        ${bubble('checkCircle', 'var(--mint)', 'sm', 18)}
-        <div class="main"><div class="t">Paid</div><div class="s" data-paid-hint>${e.paid ? 'This has been paid' : 'Still to be paid'}</div></div>
-        <label class="switch"><input type="checkbox" name="paid" ${e.paid ? 'checked' : ''} aria-label="Paid"><span></span></label>
-      </div>
-      <div class="toggle-row">
-        ${bubble('handCoins', 'var(--warn)', 'sm', 18)}
-        <div class="main"><div class="t">Claim this amount</div><div class="s">You paid, someone else owes you</div></div>
-        <label class="switch"><input type="checkbox" name="claimOn" ${f.claimOn ? 'checked' : ''} aria-label="Claim this amount"><span></span></label>
-      </div>
-      <div class="reveal ${f.claimOn ? 'open' : ''}" data-claim>
-        <label class="lbl" for="fFrom">Claim from</label>
-        <input class="input" id="fFrom" name="from" placeholder="Person or company, e.g. Office" value="${esc(e.claim.from)}" autocomplete="off" maxlength="60">
-        <div class="suggest" data-people>${knownPeople().map((n) => `<button type="button" class="chip ${n === e.claim.from ? 'on' : ''}" data-person="${esc(n)}">${ic('user', 15)}${esc(n)}</button>`).join('')}</div>
-        <button type="button" class="toggle-row mt-12" data-claimed style="width:100%;text-align:left;background:var(--surface)">
-          <span class="check ${f.claimed ? 'on' : ''}">${ic('check', 16, 3)}</span>
-          <div class="main"><div class="t">Claimed</div><div class="s" data-claimed-hint>${f.claimed ? (e.claim.claimedAt ? 'Received on ' + fmtDate(e.claim.claimedAt) : 'Money received') : 'Tick once you have been paid back'}</div></div>
-        </button>
-      </div>
+    <div class="extra-panel" data-panel="due" ${extra.due ? '' : 'hidden'}>
+      <label class="lbl" for="fDue">Due date</label>
+      <input class="input" id="fDue" type="date" name="dueDate" value="${e.dueDate || ''}">
+      <label class="toggle-row mt-12">
+        <div class="main"><div class="t">Already paid</div><div class="s">Leave off until you pay it</div></div>
+        <span class="switch"><input type="checkbox" name="paid" ${e.paid ? 'checked' : ''} aria-label="Already paid"><span></span></span>
+      </label>
     </div>
 
-    <label class="field"><span class="lbl">Note <span class="opt">optional</span></span><textarea class="input" name="note" rows="2" placeholder="Anything to remember" maxlength="500">${esc(e.note)}</textarea></label>
+    <div class="extra-panel" data-panel="claim" ${extra.claim ? '' : 'hidden'}>
+      <label class="lbl" for="fFrom">Who pays you back?</label>
+      <input class="input" id="fFrom" name="from" placeholder="Person or company, e.g. Office" value="${esc(e.claim.from)}" autocomplete="off" maxlength="60">
+      <div class="suggest" data-people>${knownPeople().map((n) => `<button type="button" class="chip ${n === e.claim.from ? 'on' : ''}" data-person="${esc(n)}">${ic('user', 15)}${esc(n)}</button>`).join('')}</div>
+      <button type="button" class="toggle-row mt-12" data-claimed style="width:100%;text-align:left">
+        <span class="check ${f.claimed ? 'on' : ''}">${ic('check', 16, 3)}</span>
+        <div class="main"><div class="t">Claimed</div><div class="s" data-claimed-hint>${f.claimed ? (e.claim.claimedAt ? 'Received on ' + fmtDate(e.claim.claimedAt) : 'Money received') : 'Tick once you have been paid back'}</div></div>
+      </button>
+    </div>
+
+    <div class="extra-panel" data-panel="note" ${extra.note ? '' : 'hidden'}>
+      <label class="lbl" for="fNote">Note</label>
+      <textarea class="input" id="fNote" name="note" rows="2" placeholder="Anything to remember" maxlength="500">${esc(e.note)}</textarea>
+    </div>
     <div data-form-err style="color:var(--danger-text);font-weight:650;font-size:13.5px;text-align:center;min-height:0"></div>`;
 
   const foot = editing
@@ -97,14 +104,29 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
     onMount(sheet) {
       const root = sheet.el;
       const q = (s) => $(s, root);
-      const inp = { title: q('[name=title]'), expected: q('[name=expected]'), actual: q('[name=actual]'), date: q('[name=date]'), due: q('[name=dueDate]'), paid: q('[name=paid]'), claimOn: q('[name=claimOn]'), from: q('[name=from]'), note: q('[name=note]'), saveTitle: q('[name=saveTitle]') };
+      const inp = { title: q('[name=title]'), expected: q('[name=expected]'), actual: q('[name=actual]'), date: q('[name=date]'), due: q('[name=dueDate]'), paid: q('[name=paid]'), from: q('[name=from]'), note: q('[name=note]'), saveTitle: q('[name=saveTitle]') };
 
-      const setPaid = (v) => { inp.paid.checked = v; q('[data-paid-hint]').textContent = v ? 'This has been paid' : 'Still to be paid'; };
-      const autoPaid = () => { if (f.paidTouched) return; setPaid(num(inp.actual.value) != null && !inp.due.value); };
-      if (!editing) autoPaid();
+      // Keep the chosen chip in view inside its sideways-scrolling row.
+      const reveal = (row) => { const on = $('.chip.on', row); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2; };
+      reveal(q('[data-cats]')); reveal(q('[data-methods]'));
 
-      const selectCat = (id) => { f.cat = id; $$('[data-cat]', root).forEach((b) => { const on = b.dataset.cat === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); fieldErr(q('[data-cats]'), ''); };
-      const selectMethod = (id) => { f.method = f.method === id ? '' : id; $$('[data-method]', root).forEach((b) => { const on = b.dataset.method === f.method; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+      const selectCat = (id) => { f.cat = id; $$('[data-cat]', root).forEach((b) => { const on = b.dataset.cat === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); fieldErr(q('[data-cats]'), ''); reveal(q('[data-cats]')); };
+      const selectMethod = (id) => { f.method = f.method === id ? '' : id; $$('[data-method]', root).forEach((b) => { const on = b.dataset.method === f.method; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); reveal(q('[data-methods]')); };
+
+      const setExtra = (id, on, focus = true) => {
+        extra[id] = on;
+        const chip = q(`[data-extra="${id}"]`); chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on);
+        if (id === 'expected') {
+          q('[data-exp-box]').hidden = !on; q('[data-amounts]').classList.toggle('one', !on);
+          q('[data-actual-k]').textContent = on ? 'Actual' : 'Amount';
+          if (on && focus) setTimeout(() => inp.expected.focus(), 30);
+        } else {
+          q(`[data-panel="${id}"]`).hidden = !on;
+          const first = { due: inp.due, claim: inp.from, note: inp.note }[id];
+          if (on && first && !first.value) setTimeout(() => first.focus(), 30);
+        }
+        q('[data-form-err]').textContent = '';
+      };
 
       const refreshSuggest = () => {
         const v = inp.title.value.trim().toLowerCase();
@@ -122,35 +144,32 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
         if (src) {
           if (src.categoryId) selectCat(catById(src.categoryId).id);
           if (src.methodId && methodById(src.methodId)) { f.method = ''; selectMethod(src.methodId); }
-          if (src.expected != null && !inp.expected.value) inp.expected.value = src.expected;
+          // Carry the usual expected amount over, as before, opening that part of the form.
+          if (src.expected != null && !inp.expected.value) { inp.expected.value = src.expected; setExtra('expected', true, false); }
         }
         refreshSuggest();
       };
       refreshSuggest();
 
       inp.title.addEventListener('input', refreshSuggest);
-      inp.actual.addEventListener('input', () => { autoPaid(); q('[data-form-err]').textContent = ''; });
+      inp.actual.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
       inp.expected.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
-      inp.due.addEventListener('change', () => { q('[data-clear-due]').style.display = inp.due.value ? '' : 'none'; autoPaid(); });
-      inp.paid.addEventListener('change', () => { f.paidTouched = true; setPaid(inp.paid.checked); });
-      inp.claimOn.addEventListener('change', () => { f.claimOn = inp.claimOn.checked; q('[data-claim]').classList.toggle('open', f.claimOn); if (f.claimOn && !inp.from.value) setTimeout(() => inp.from.focus(), 50); });
       inp.from.addEventListener('input', () => { $$('[data-person]', root).forEach((b) => b.classList.toggle('on', b.dataset.person.toLowerCase() === inp.from.value.trim().toLowerCase())); });
 
       root.addEventListener('click', (ev) => {
         const t = ev.target.closest('button');
         if (!t || !root.contains(t)) return;
         if (t.dataset.title) applyTitle(t.dataset.title);
+        else if (t.dataset.extra) setExtra(t.dataset.extra, !extra[t.dataset.extra]);
         else if (t.dataset.cat) {
-          if (t.dataset.cat === '__new') openCategoryEditor(null, (nc) => { q('[data-cats]').innerHTML = catChipsHTML(nc.id); f.cat = nc.id; });
+          if (t.dataset.cat === '__new') openCategoryEditor(null, (nc) => { q('[data-cats]').innerHTML = catChipsHTML(nc.id); f.cat = nc.id; reveal(q('[data-cats]')); });
           else selectCat(t.dataset.cat);
         } else if (t.dataset.method) {
-          if (t.dataset.method === '__new') openMethodEditor(null, (nm) => { q('[data-methods]').innerHTML = methodChipsHTML(nm.id); f.method = nm.id; });
+          if (t.dataset.method === '__new') openMethodEditor(null, (nm) => { q('[data-methods]').innerHTML = methodChipsHTML(nm.id); f.method = nm.id; reveal(q('[data-methods]')); });
           else selectMethod(t.dataset.method);
         } else if (t.dataset.person) {
           inp.from.value = t.dataset.person;
           $$('[data-person]', root).forEach((b) => b.classList.toggle('on', b === t));
-        } else if (t.hasAttribute('data-clear-due')) {
-          inp.due.value = ''; t.style.display = 'none'; autoPaid();
         } else if (t.hasAttribute('data-claimed')) {
           f.claimed = !f.claimed;
           $('.check', t).classList.toggle('on', f.claimed);
@@ -160,6 +179,7 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
           confirmSheet({ title: 'Delete this expense?', text: `“${esc(editing.title || catById(editing.categoryId).name)}” will be removed.`, okText: 'Delete', danger: true, icon: 'trash',
             onOk() {
               const idx = S.expenses.findIndex((x) => x.id === editing.id);
+              if (idx === -1) { sheet.close(); return; }
               const [removed] = S.expenses.splice(idx, 1);
               commit(); sheet.close(); render();
               toast('Expense deleted', { icon: 'trash', action: 'Undo', onAction() { S.expenses.splice(idx, 0, removed); commit(); render(); } });
@@ -172,29 +192,36 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
       });
 
       function save() {
-        const expected = num(inp.expected.value), actual0 = num(inp.actual.value);
+        // Folded-away parts don't count, so closing one is how you remove it.
+        const expected = extra.expected ? num(inp.expected.value) : null;
+        const actual0 = num(inp.actual.value);
+        const dueDate = extra.due ? inp.due.value || null : null;
         const err = q('[data-form-err]');
-        if (expected == null && actual0 == null) { err.textContent = 'Enter an expected or an actual amount.'; inp.actual.focus(); return; }
+        if (expected == null && actual0 == null) { err.textContent = 'Enter an amount.'; inp.actual.focus(); return; }
         if ((expected != null && expected < 0) || (actual0 != null && actual0 < 0)) { err.textContent = 'Amounts cannot be negative.'; return; }
         if (!f.cat) { fieldErr(q('[data-cats]'), 'Pick a category.'); q('[data-cats]').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         if (!inp.date.value) { err.textContent = 'Pick a date.'; return; }
-        const paid = inp.paid.checked;
+        // A bill with a due date is paid only when ticked; anything else is paid once it has an amount spent.
+        const paid = dueDate ? inp.paid.checked : actual0 != null;
         const actual = paid && actual0 == null ? expected : actual0;
         const from = inp.from.value.trim();
-        if (f.claimOn && !from) { fieldErr(inp.from, 'Who will pay you back?'); inp.from.focus(); return; }
+        if (extra.claim && !from) { fieldErr(inp.from, 'Who will pay you back?'); inp.from.focus(); return; }
         const title = inp.title.value.trim();
         const prevClaimed = editing?.claim?.claimed;
         const rec = {
           title, categoryId: f.cat, methodId: f.method || '', expected, actual, date: inp.date.value,
-          dueDate: inp.due.value || null, paid, note: inp.note.value.trim(),
-          claim: { on: f.claimOn, from: f.claimOn ? from : '', claimed: f.claimOn && f.claimed, claimedAt: f.claimOn && f.claimed ? (prevClaimed ? editing.claim.claimedAt || todayISO() : todayISO()) : null },
+          dueDate, paid, note: extra.note ? inp.note.value.trim() : '',
+          claim: { on: extra.claim, from: extra.claim ? from : '', claimed: extra.claim && f.claimed, claimedAt: extra.claim && f.claimed ? (prevClaimed ? editing.claim.claimedAt || todayISO() : todayISO()) : null },
         };
-        if (editing) Object.assign(S.expenses.find((x) => x.id === editing.id), rec);
-        else S.expenses.push({ id: uid(), createdAt: Date.now(), ...rec });
+        if (editing) {
+          const target = S.expenses.find((x) => x.id === editing.id);
+          if (!target) { sheet.close(); toast('This expense was removed', { icon: 'info' }); return; }
+          Object.assign(target, rec);
+        } else S.expenses.push({ id: uid(), createdAt: Date.now(), ...rec });
         if (title && inp.saveTitle.checked && !S.titles.some((t) => t.name.toLowerCase() === title.toLowerCase())) {
           S.titles.push({ id: uid(), name: title, categoryId: f.cat, methodId: f.method || '', expected });
         }
-        if (f.claimOn && from && !S.people.some((p) => p.name.toLowerCase() === from.toLowerCase())) S.people.push({ id: uid(), name: from });
+        if (extra.claim && from && !S.people.some((p) => p.name.toLowerCase() === from.toLowerCase())) S.people.push({ id: uid(), name: from });
         commit();
         sheet.close();
         if (!editing && onExpenses && !rec.date.startsWith(ui.month)) ui.month = rec.date.slice(0, 7);

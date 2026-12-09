@@ -27,12 +27,9 @@ function renderHome() {
   const p = budget ? st.actual / budget : 0;
   const fill = p > 1 ? 'over' : p > 0.85 ? 'warn' : '';
   const due = dues();
-  const dueTotal = sum(due, (e) => e.actual ?? e.expected);
-  const overdue = due.filter((e) => e.dueDate < today).length;
   const claims = pendingClaims();
   const claimTotal = sum(claims, claimAmt);
-  const cats = byCategory(st.list).filter((r) => r.amount > 0);
-  const recent = sortByDateDesc(S.expenses.filter((e) => e.actual != null)).slice(0, 5);
+  const recent = sortByDateDesc(S.expenses.filter((e) => e.actual != null)).slice(0, 4);
   const name = (S.settings.name || '').trim();
 
   const hero = `
@@ -42,7 +39,7 @@ function renderHome() {
       <div class="hero-label">Spent this month</div>
       <div class="hero-amount num"><span class="cur">${esc(cur())}</span>${money(st.actual, { sym: false })}</div>
       ${budget ? `
-        <div class="hero-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}"><div class="hero-fill ${fill}" style="width:${clamp(p, 0, 1) * 100}%"></div></div>
+        <div class="hero-track" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}"><div class="hero-fill ${fill}" style="width:${clamp(p, 0, 1) * 100}%"></div></div>
         <div class="hero-meta">
           ${left >= 0 ? `<span><b class="num">${money(left)}</b> left of ${money(budget)}</span><span><b class="num">${money(Math.floor(left / daysLeft))}</b>/day</span>`
             : `<span><b class="num">${money(-left)}</b> over budget</span><span>${Math.round(p * 100)}% used</span>`}
@@ -50,63 +47,39 @@ function renderHome() {
         : `<button type="button" class="hero-cta" data-act="go" data-to="budget">${ic('target', 16, 2.4)}Set a monthly budget</button>`}
     </section>`;
 
-  const tiles = `
-    <div class="tiles">
-      <button type="button" class="tile" data-act="go" data-to="expenses" data-month="${ym}" data-view="table">
-        ${bubble('target', 'var(--brand)', '', 17)}
-        <div class="tile-label">Expected</div><div class="tile-value num">${money(st.expected)}</div>
-      </button>
-      <button type="button" class="tile" data-act="go" data-to="dues">
-        ${bubble('clock', overdue ? 'var(--danger)' : 'var(--warn)', '', 17)}
-        <div class="tile-label">${due.length ? `${due.length} bill${due.length > 1 ? 's' : ''} due` : 'Bills due'}</div><div class="tile-value num">${money(dueTotal)}</div>
-      </button>
-      <button type="button" class="tile" data-act="go" data-to="claims">
-        ${bubble('handCoins', 'var(--mint)', '', 17)}
-        <div class="tile-label">To claim</div><div class="tile-value num">${money(claimTotal)}</div>
-      </button>
-    </div>`;
-
-  const quick = S.titles.length ? `
+  // One-tap logging from saved titles. The + button covers everything else.
+  const quick = S.titles.length && S.expenses.length ? `
     <section class="section">
       <div class="section-head"><h2 class="section-title">Quick add</h2><a class="link" href="#/titles">Edit</a></div>
       <div class="chips scroll">
         ${S.titles.map((t) => { const c = catById(t.categoryId); return `<button type="button" class="chip" style="--c:${c.color}" data-act="quick-add" data-id="${t.id}">${ic(c.icon, 16)}${esc(t.name)}</button>`; }).join('')}
-        <button type="button" class="chip add" data-act="new-expense">${ic('plus', 16, 2.4)}New</button>
       </div>
     </section>` : '';
 
-  const dueBlock = due.length ? `
+  // Bills and claims in one short list: only what needs doing.
+  const billRow = (e) => {
+    const r = relDue(e.dueDate);
+    return `<div class="row todo-row">
+      <button type="button" class="tick" data-act="mark-paid" data-id="${e.id}" aria-label="Mark ${esc(e.title || 'bill')} as paid"><span>${ic('check', 15, 3)}</span></button>
+      <button type="button" class="row-main" data-act="edit-expense" data-id="${e.id}">
+        <div class="row-title">${esc(e.title || catById(e.categoryId).name)}</div>
+        <div class="row-sub"><span class="due-text ${r.tone}">${esc(r.text)}</span></div>
+      </button>
+      <div class="row-amt num">${money(e.actual ?? e.expected)}</div>
+    </div>`;
+  };
+  const people = [...new Set(claims.map((e) => e.claim.from).filter(Boolean))];
+  const claimRow = claims.length ? `
+    <button type="button" class="row" data-act="go" data-to="claims">
+      ${bubble('handCoins', 'var(--mint)', 'sm', 17)}
+      <div class="row-main"><div class="row-title">Money to collect</div><div class="row-sub">${esc(people.slice(0, 2).join(', '))}${people.length > 2 ? ` +${people.length - 2}` : ''}</div></div>
+      <div class="row-amt num">${money(claimTotal)}</div>
+      <span class="chev">${ic('right', 18)}</span>
+    </button>` : '';
+  const todo = due.length || claims.length ? `
     <section class="section">
-      <div class="section-head"><h2 class="section-title">Upcoming &amp; overdue</h2><a class="link" href="#/dues">See all</a></div>
-      <div class="list">
-        ${due.slice(0, 4).map((e) => { const c = catById(e.categoryId); const r = relDue(e.dueDate); return `
-          <div class="row">
-            ${bubble(c.icon, c.color)}
-            <button type="button" class="row-main" style="text-align:left" data-act="edit-expense" data-id="${e.id}">
-              <div class="row-title">${esc(e.title || c.name)}</div>
-              <div class="row-sub"><span class="badge ${r.tone}">${ic('clock', 11, 2.6)}${esc(r.text)}</span><span class="num">${money(e.actual ?? e.expected)}</span></div>
-            </button>
-            <button type="button" class="btn sm secondary" data-act="mark-paid" data-id="${e.id}">${ic('check', 16, 2.6)}Paid</button>
-          </div>`; }).join('')}
-      </div>
-    </section>` : '';
-
-  const catBlock = cats.length ? `
-    <section class="section">
-      <div class="section-head"><h2 class="section-title">Where it went</h2><a class="link" href="#/insights">Insights</a></div>
-      <div class="card pad">
-        ${stackBar(cats.map((r) => ({ amount: r.amount, color: r.cat.color })), st.actual)}
-        <div class="mt-8">
-          ${cats.slice(0, 4).map((r) => `
-            <button type="button" class="legend-row" data-act="cat-range" data-id="${r.cat.id}">
-              ${bubble(r.cat.icon, r.cat.color, 'sm', 17)}
-              <div class="main">
-                <div class="top"><span class="name">${esc(r.cat.name)}</span><span class="amt num">${money(r.amount)}</span></div>
-                <div class="meta" style="margin-bottom:0"><span>${r.count} ${r.count === 1 ? 'entry' : 'entries'}${r.cat.budget ? ` · budget ${money(r.cat.budget)}` : ''}</span><span class="pct num">${pctStr(r.amount / st.actual)}</span></div>
-              </div>
-            </button>`).join('')}
-        </div>
-      </div>
+      <div class="section-head"><h2 class="section-title">To do</h2>${due.length > 3 ? `<a class="link" href="#/dues">All ${due.length} bills</a>` : ''}</div>
+      <div class="list">${due.slice(0, 3).map(billRow).join('')}${claimRow}</div>
     </section>` : '';
 
   const recentBlock = recent.length ? `
@@ -118,7 +91,7 @@ function renderHome() {
   const empty = !S.expenses.length ? `
     <section class="section card">${emptyBlock({
       title: 'Your first expense',
-      text: 'Note what you spent, what you expected to spend, how you paid, and who owes you.',
+      text: 'Tap + to note what you spent. Add expected amounts, due dates and claims whenever you need them.',
       actions: `<button class="btn primary" type="button" data-act="new-expense">${ic('plus', 18, 2.6)}Add expense</button>
                 <button class="btn ghost" type="button" data-act="load-sample">${ic('sparkles', 18)}Explore with sample data</button>`,
     })}</section>` : '';
@@ -132,14 +105,11 @@ function renderHome() {
           <div class="hello-name">${name ? esc(name) : 'Expenser'}</div>
         </div>
       </div>
-      <button type="button" class="icon-btn soft" data-act="go" data-to="dues" aria-label="Bills due">${ic('bell', 20)}${due.length ? `<span class="dot">${due.length}</span>` : ''}</button>
     </header>
     ${hero}
-    ${tiles}
     ${empty}
-    ${dueBlock}
     ${quick}
-    ${catBlock}
+    ${todo}
     ${recentBlock}
   </div>`;
 }
@@ -166,7 +136,6 @@ function filteredMonth() {
 
 function renderExpenses() {
   const { st, list } = filteredMonth();
-  const budget = budgetFor(ui.month);
   const diffCls = st.diff >= 0 ? 'good' : 'bad';
   const selCat = ui.expCat ? catById(ui.expCat) : null;
 
@@ -192,8 +161,6 @@ function renderExpenses() {
         <div><div class="k">Actual</div><div class="v num">${money(st.actual)}</div></div>
         <div><div class="k">${!st.compared ? 'Difference' : st.diff >= 0 ? 'Under plan' : 'Over plan'}</div><div class="v num ${st.compared ? diffCls : ''}">${st.compared ? money(Math.abs(st.diff)) : '—'}</div></div>
       </div>
-      ${st.pendingPlan ? `<div class="summary-foot small muted flex" style="gap:8px;font-weight:600">${ic('clock', 15)}<span><b class="num" style="color:var(--text)">${money(st.pendingPlan)}</b> expected but not spent yet</span></div>` : ''}
-      ${budget ? `<div class="summary-foot">${progressBar(st.actual, budget)}<div class="bar-meta"><span>Budget ${money(budget)}</span><span class="num">${Math.round((st.actual / budget) * 100)}% used</span></div></div>` : ''}
     </div>`;
 
   const counts = Object.fromEntries(EXP_FILTERS.map((f) => [f.id, st.list.filter(f.test).length]));
@@ -334,9 +301,6 @@ function insightsMonth() {
 
   const center = `<div class="k">Spent</div><div class="v num">${money(st.actual)}</div>${change != null ? `<div class="s">${change >= 0 ? '▲' : '▼'} ${pctStr(Math.abs(change))} vs ${MON[Number(addMonths(ym, -1).slice(5)) - 1]}</div>` : ''}`;
 
-  const evaRows = rows.filter((r) => r.expected > 0 || r.amount > 0);
-  const evaMax = Math.max(1, ...evaRows.map((r) => Math.max(r.expected, r.amount)));
-
   return `
     <div class="mt-16">${monthSwitch(ym, 'ins-month')}</div>
     <section class="card pad mt-12">
@@ -345,19 +309,10 @@ function insightsMonth() {
       ${categoryLegend(spentRows, st.actual, { budgets: true })}
     </section>
 
-    ${evaRows.some((r) => r.expected > 0) ? `
     <section class="card pad">
-      <div class="card-title"><span>Expected vs actual</span><span class="flex tiny faint" style="gap:12px"><span class="flex" style="gap:5px"><i style="width:10px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--brand) 35%,transparent)"></i>Expected</span><span class="flex" style="gap:5px"><i style="width:10px;height:6px;border-radius:3px;background:var(--brand)"></i>Actual</span></span></div>
-      ${evaRows.map((r) => `
-        <div style="padding:8px 0">
-          <div class="flex between small" style="font-weight:700;margin-bottom:6px"><span class="flex" style="gap:8px"><i class="cdot" style="width:9px;height:9px;border-radius:3px;background:${r.cat.color}"></i>${esc(r.cat.name)}</span>
-            <span class="num ${r.expected && r.amount > r.expected ? 'neg' : ''}">${money(r.amount)} <span class="faint" style="font-weight:600">/ ${r.expected ? money(r.expected) : 'not planned'}</span></span></div>
-          <div class="pair" style="--c:${r.cat.color}">
-            <div class="bar exp"><i style="width:${(r.expected / evaMax) * 100}%"></i></div>
-            <div class="bar"><i style="width:${(r.amount / evaMax) * 100}%;--c:${r.cat.color}"></i></div>
-          </div>
-        </div>`).join('')}
-    </section>` : ''}
+      <div class="card-title"><span>Last 6 months</span><span class="faint tiny num">avg ${money(sum(trend, (t) => t.value) / 6)}</span></div>
+      ${vbars(trend)}
+    </section>
 
     ${methods.length ? `
     <section class="card pad">
@@ -370,11 +325,7 @@ function insightsMonth() {
           <div class="meta" style="margin-bottom:0"><span>${m.count} ${m.count === 1 ? 'payment' : 'payments'}</span><span class="pct num">${pctStr(m.amount / st.actual)}</span></div></div>
         </div>`).join('')}</div>
     </section>` : ''}
-
-    <section class="card pad">
-      <div class="card-title"><span>Last 6 months</span><span class="faint tiny num">avg ${money(sum(trend, (t) => t.value) / 6)}</span></div>
-      ${vbars(trend)}
-    </section>`;
+`;
 }
 
 function insightsRange() {
