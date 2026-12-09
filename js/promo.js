@@ -14,7 +14,7 @@ const PROMO = {
     { icon: 'bot', name: 'AI Automation & Agents', color: '#12C08E' },
   ],
 };
-const promoState = { goalShown: false, hiddenAt: 0 };
+const promoState = { launchShown: false, goalShown: false, hiddenAt: 0 };
 
 // utm tags let Wonder Works' analytics show which clicks came from Expenser.
 const promoLink = (campaign) => `${PROMO.site}?utm_source=expenser&utm_medium=app&utm_campaign=${campaign}`;
@@ -38,6 +38,7 @@ function openPromoSheet({ label, body, cta, campaign, later }) {
 
 /* ---------- 1. on launch ---------- */
 function showLaunchPromo() {
+  promoState.launchShown = true;
   const tiles = PROMO.services.map((x) => `
     <div class="promo-svc">${bubble(x.icon, x.color, 'sm', 18)}<b>${esc(x.name)}</b></div>`).join('');
   openPromoSheet({
@@ -100,7 +101,9 @@ function showPromoWhenClear(fn, delay = 1300, tries = 8) {
 }
 
 function promoOnLaunch() {
-  if (S.onboarded) showPromoWhenClear(showLaunchPromo, 700, 0);
+  let skip = false;
+  try { skip = sessionStorage.getItem('expenser.skipLaunchPromo') === '1'; sessionStorage.removeItem('expenser.skipLaunchPromo'); } catch (_) {}
+  if (S.onboarded && !skip) showPromoWhenClear(showLaunchPromo, 700, 0);
 }
 
 function promoAfterGoal() {

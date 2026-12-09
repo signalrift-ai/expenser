@@ -1,5 +1,5 @@
 /* Expenser service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'expenser-v1.1.1';
+const VERSION = 'expenser-v1.1.2';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './js/icons.js', './js/core.js', './js/ui.js', './js/screens.js', './js/pages.js', './js/forms.js', './js/promo.js',
@@ -38,8 +38,9 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return;
 
   // App shell: network-first so updates arrive, cache fallback offline.
+  // no-cache: always ask the server (GitHub Pages lets browsers keep files 10 minutes).
   e.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, { cache: 'no-cache' }).then((res) => {
       const copy = res.clone();
       caches.open(VERSION).then((c) => c.put(req, copy));
       return res;

@@ -291,8 +291,29 @@ if (!location.hash) history.replaceState(null, '', '#/home');
 navStack.push(routeName());
 render();
 promoOnLaunch();
+/* ---------- updates ----------
+   Phones often resume the installed app instead of reloading it, so check for a new
+   version whenever it comes back on screen, then reload at a moment that loses nothing:
+   straight away if no form is open, otherwise on the next screen change or when it goes to the background. */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const hadController = !!navigator.serviceWorker.controller; // false on the very first visit
+  const update = { ready: false, reloading: false };
+  const reloadNow = () => {
+    if (update.reloading) return;
+    update.reloading = true;
+    // Someone who already saw this open's sponsor sheet shouldn't get it again just because of the update.
+    if (promoState.launchShown) try { sessionStorage.setItem('expenser.skipLaunchPromo', '1'); } catch (_) {}
+    location.reload();
+  };
+  update.apply = () => { if (document.visibilityState === 'hidden' || !sheetStack.length) reloadNow(); else update.ready = true; };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) update.apply(); });
+  window.addEventListener('hashchange', () => { if (update.ready) reloadNow(); });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      else if (update.ready) reloadNow();
+    });
+  }).catch(() => {}));
 }
 navigator.storage?.persist?.().catch(() => {});
 // Refresh "today"-based numbers when the app comes back after midnight.
