@@ -421,6 +421,7 @@ function openPersonEditor(name = null) {
       if (!v) return false;
       if (name) {
         S.expenses.forEach((e) => { for (const k of ['receivable', 'payable']) if (ledgerOn(e, k) && ledgerWho(e, k).toLowerCase() === name.toLowerCase()) ledgerOf(e, k)[LEDGER[k].who] = v; });
+        S.loans.forEach((l) => { if (l.who.trim().toLowerCase() === name.toLowerCase()) l.who = v; });
         const p = S.people.find((x) => x.name.toLowerCase() === name.toLowerCase());
         if (p) p.name = v; else S.people.push({ id: uid(), name: v });
       } else if (!S.people.some((p) => p.name.toLowerCase() === v.toLowerCase())) S.people.push({ id: uid(), name: v });
@@ -481,6 +482,136 @@ function openCatBudget(id) {
   openPrompt({
     title: `${c.name} budget`, label: 'Monthly limit', value: c.budget || '', money: true, placeholder: 'No limit',
     onSave(v) { c.budget = v || 0; commit(); render(); toast(v ? `${c.name}: ${money(v)} a month` : `${c.name}: no limit`); },
+  });
+}
+
+/* ======================= LOANS ======================= */
+// What has come back so far, with each repayment and a button to record another.
+function loanRepaySection(l) {
+  const L = LEDGER[l.kind];
+  const repaid = loanRepaid(l), left = loanLeft(l);
+  const list = [...l.repayments].sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="extra-panel">
+    <div class="flex between" style="font-weight:720;font-size:14px;margin-bottom:10px"><span>${L.repaidLabel}</span><span class="num">${money(repaid)} of ${money(l.amount)}</span></div>
+    ${progressBar(repaid, l.amount, L.color)}
+    <div class="small muted mt-8" style="font-weight:600">${left > 0 ? `${money(left)} left` : 'Fully repaid'}</div>
+    ${list.length ? `<div class="list mt-12">${list.map((r) => `
+      <div class="row plain">
+        <div class="row-main"><div class="row-title num">${money(r.amount)}</div><div class="row-sub">${fmtDate(r.date)}${r.full ? '<i class="sep-dot"></i>Marked repaid' : ''}</div></div>
+        <button type="button" class="icon-btn" data-unrepay="${r.id}" aria-label="Remove the ${money(r.amount)} repayment">${ic('x', 18, 2.4)}</button>
+      </div>`).join('')}</div>` : ''}
+    ${left > 0 ? `<button type="button" class="btn secondary block mt-12" data-repay-add>${ic('plus', 18, 2.6)}Record a repayment</button>` : ''}
+  </div>`;
+}
+
+function openRepayment(loanId, onDone) {
+  const loan = S.loans.find((x) => x.id === loanId); if (!loan) return;
+  const left = loanLeft(loan);
+  openPrompt({
+    title: 'Record a repayment', label: 'Amount', money: true, value: left, okText: 'Save repayment',
+    hint: `${money(left)} left of ${money(loan.amount)}.`,
+    extra: `<label class="field mt-12"><span class="lbl">Date</span><input class="input" type="date" name="rdate" value="${todayISO()}"></label>`,
+    onSave(v, s) {
+      const input = $('[name=v]', s.el);
+      if (!v || v <= 0) { fieldErr(input.parentElement, 'Enter the amount paid back.'); return false; }
+      if (v > left + 0.005) { fieldErr(input.parentElement, `That is more than the ${money(left)} left.`); return false; }
+      const l = S.loans.find((x) => x.id === loanId); if (!l) return true;
+      l.repayments.push({ id: uid(), date: $('[name=rdate]', s.el).value || todayISO(), amount: v });
+      commit(); render(); onDone?.();
+      toast(loanDone(l) ? `Fully repaid: ${l.who}` : `${money(v)} repaid · ${money(loanLeft(l))} left`);
+    },
+  });
+}
+
+function openLoanForm({ id = null, kind = 'receivable' } = {}) {
+  const editing = id ? S.loans.find((x) => x.id === id) : null;
+  const l = editing ? structuredClone(editing) : { kind, who: '', amount: null, date: todayISO(), dueDate: null, note: '', repayments: [] };
+  const st = { kind: l.kind };
+  const body = `
+    <div class="seg" style="margin-bottom:16px" role="group" aria-label="Lent or borrowed" data-dir>
+      <button type="button" class="${st.kind === 'receivable' ? 'on' : ''}" data-kind="receivable" aria-pressed="${st.kind === 'receivable'}">${ic(LEDGER.receivable.icon, 16, 2.4)}I lent</button>
+      <button type="button" class="${st.kind === 'payable' ? 'on' : ''}" data-kind="payable" aria-pressed="${st.kind === 'payable'}">${ic(LEDGER.payable.icon, 16, 2.4)}I borrowed</button>
+    </div>
+    <div class="amounts one">
+      <label class="amount-box actual"><span class="k">${ic('banknote', 14, 2.4)}Amount</span><span class="row-in"><span class="cur">${esc(cur())}</span><input name="amount" inputmode="decimal" placeholder="0" value="${amountVal(l.amount)}" aria-label="Loan amount" ${editing ? '' : 'autofocus'}></span></label>
+    </div>
+    <div class="field">
+      <label class="lbl" for="lWho" data-who-lbl>${LEDGER[st.kind].loanWho}</label>
+      <input class="input" id="lWho" name="who" value="${esc(l.who)}" placeholder="Person or company" autocomplete="off" maxlength="60">
+      <div class="suggest chips scroll" data-people>${knownPeople().map((n) => `<button type="button" class="chip ${n === l.who ? 'on' : ''}" data-person="${esc(n)}">${ic('user', 15)}${esc(n)}</button>`).join('')}</div>
+    </div>
+    <div class="grid-2">
+      <label class="field"><span class="lbl">Date</span><input class="input" type="date" name="date" value="${l.date}"></label>
+      <label class="field"><span class="lbl">Repay by <span class="opt">optional</span></span><input class="input" type="date" name="dueDate" value="${l.dueDate || ''}"></label>
+    </div>
+    <label class="field"><span class="lbl">What for? <span class="opt">optional</span></span><input class="input" name="note" value="${esc(l.note)}" placeholder="e.g. Car repair" maxlength="80"></label>
+    ${editing ? `<div data-repay>${loanRepaySection(editing)}</div>` : ''}
+    <div data-form-err style="color:var(--danger-text);font-weight:650;font-size:13.5px;text-align:center"></div>`;
+
+  const foot = editing
+    ? `<div class="btn-row"><button type="button" class="btn danger" data-del aria-label="Delete loan">${ic('trash', 18)}</button><button type="button" class="btn primary" data-save>Save changes</button></div>`
+    : `<button type="button" class="btn primary block" data-save>${ic('check', 18, 2.6)}Save loan</button>`;
+
+  openSheet({
+    title: editing ? 'Loan' : 'New loan', body, foot, full: true,
+    onMount(sheet) {
+      const root = sheet.el;
+      const q = (s) => $(s, root);
+      const inp = { amount: q('[name=amount]'), who: q('[name=who]'), date: q('[name=date]'), due: q('[name=dueDate]'), note: q('[name=note]') };
+      const refreshRepay = () => { const live = S.loans.find((x) => x.id === editing.id); if (live) q('[data-repay]').innerHTML = loanRepaySection(live); };
+
+      inp.who.addEventListener('input', () => { fieldErr(inp.who, ''); $$('[data-person]', root).forEach((b) => b.classList.toggle('on', b.dataset.person.toLowerCase() === inp.who.value.trim().toLowerCase())); });
+      inp.amount.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
+
+      root.addEventListener('click', (ev) => {
+        const t = ev.target.closest('button');
+        if (!t || !root.contains(t)) return;
+        if (t.dataset.kind) {
+          st.kind = t.dataset.kind;
+          $$('[data-kind]', root).forEach((b) => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+          q('[data-who-lbl]').textContent = LEDGER[st.kind].loanWho;
+        } else if (t.dataset.person) {
+          inp.who.value = t.dataset.person; fieldErr(inp.who, '');
+          $$('[data-person]', root).forEach((b) => b.classList.toggle('on', b === t));
+        } else if (t.hasAttribute('data-repay-add')) {
+          openRepayment(editing.id, refreshRepay);
+        } else if (t.dataset.unrepay) {
+          const live = S.loans.find((x) => x.id === editing.id); if (!live) return;
+          const i = live.repayments.findIndex((r) => r.id === t.dataset.unrepay); if (i === -1) return;
+          const [removed] = live.repayments.splice(i, 1);
+          commit(); render(); refreshRepay();
+          toast(`Removed the ${money(removed.amount)} repayment`, { icon: 'trash', action: 'Undo', onAction() { live.repayments.splice(i, 0, removed); commit(); render(); refreshRepay(); } });
+        } else if (t.hasAttribute('data-save')) save();
+        else if (t.hasAttribute('data-del')) {
+          confirmSheet({ title: 'Delete this loan?', text: `${esc(LEDGER[editing.kind].loanTitle)} · ${esc(editing.who)} · ${money(editing.amount)}, with its repayments.`, okText: 'Delete', danger: true, icon: 'trash',
+            onOk() {
+              const idx = S.loans.findIndex((x) => x.id === editing.id);
+              if (idx === -1) { sheet.close(); return; }
+              const [removed] = S.loans.splice(idx, 1);
+              commit(); sheet.close(); render();
+              toast('Loan deleted', { icon: 'trash', action: 'Undo', onAction() { S.loans.splice(idx, 0, removed); commit(); render(); } });
+            } });
+        }
+      });
+
+      function save() {
+        const amount = num(inp.amount.value);
+        const who = inp.who.value.trim();
+        const err = q('[data-form-err]');
+        if (!amount || amount <= 0) { err.textContent = 'Enter the amount.'; inp.amount.focus(); return; }
+        if (!who) { fieldErr(inp.who, LEDGER[st.kind].loanWho); inp.who.focus(); return; }
+        if (!inp.date.value) { err.textContent = 'Pick a date.'; return; }
+        const rec = { kind: st.kind, who, amount, date: inp.date.value, dueDate: inp.due.value || null, note: inp.note.value.trim() };
+        if (editing) {
+          const target = S.loans.find((x) => x.id === editing.id);
+          if (!target) { sheet.close(); toast('This loan was removed', { icon: 'info' }); return; }
+          Object.assign(target, rec);
+        } else S.loans.push({ id: uid(), createdAt: Date.now(), repayments: [], ...rec });
+        if (!S.people.some((p) => p.name.toLowerCase() === who.toLowerCase())) S.people.push({ id: uid(), name: who });
+        commit(); sheet.close(); render();
+        toast(editing ? 'Loan updated' : LEDGER[st.kind].loanToast(money(amount), who));
+      }
+    },
   });
 }
 

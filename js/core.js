@@ -2,7 +2,7 @@
 'use strict';
 
 const STORE_KEY = 'expenser.data.v1';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 /* ---------- small utils ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -105,6 +105,7 @@ function freshState() {
     incomes: [],
     monthBudgets: {},
     goals: [],
+    loans: [],
   };
 }
 
@@ -124,7 +125,11 @@ function load() {
 function normalize(d) {
   const base = freshState();
   const out = { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) } };
-  for (const k of ['categories', 'methods', 'titles', 'people', 'expenses', 'incomes', 'goals']) if (!Array.isArray(out[k])) out[k] = base[k];
+  for (const k of ['categories', 'methods', 'titles', 'people', 'expenses', 'incomes', 'goals', 'loans']) if (!Array.isArray(out[k])) out[k] = base[k];
+  out.loans = out.loans.filter((l) => l && Number(l.amount) > 0 && l.date).map((l) => ({
+    kind: 'receivable', who: '', note: '', dueDate: null, ...l,
+    repayments: Array.isArray(l.repayments) ? l.repayments.filter((r) => r && Number(r.amount) > 0) : [],
+  }));
   if (!out.monthBudgets || typeof out.monthBudgets !== 'object') out.monthBudgets = {};
   if (!out.categories.some((c) => c.id === 'other')) out.categories.push(structuredClone(DEFAULT_CATEGORIES.at(-1)));
   out.expenses = out.expenses.filter((e) => e && e.date).map((e) => ({
@@ -231,7 +236,9 @@ const LEDGER = {
     doneT: 'Received', doneHint: 'Tick once you have the money back', doneOn: 'Money received',
     badge: (who) => `${who || 'Someone'} owes you`, doneBadge: 'Received',
     toast: (amt, who) => `Received ${amt} from ${who}`, allToast: (n) => `${n} items received`,
-    emptyTitle: 'Nothing to receive', emptyText: 'When you pay for something someone owes you back, open “Add more” on the expense and pick Receivable.',
+    emptyTitle: 'Nothing to receive', emptyText: 'When you pay for something someone owes you back, open “Add more” on the expense and pick Receivable. For money you lent, tap Add money you lent.',
+    loanTitle: 'Money lent', loanAdd: 'Add money you lent', loanWho: 'Who did you lend to?', loanToast: (amt, who) => `Lent ${amt} to ${who}`,
+    repaidLabel: 'Paid back to you'
   },
   payable: {
     field: 'payable', who: 'to', done: 'settled', doneAt: 'settledAt', route: 'payables',
@@ -241,7 +248,9 @@ const LEDGER = {
     doneT: 'Paid back', doneHint: 'Tick once you have paid them', doneOn: 'Paid back',
     badge: (who) => `You owe ${who || 'someone'}`, doneBadge: 'Paid back',
     toast: (amt, who) => `Paid back ${amt} to ${who}`, allToast: (n) => `${n} items paid back`,
-    emptyTitle: 'Nothing to pay back', emptyText: 'When someone pays for you, or you buy on credit, open “Add more” on the expense and pick Payable.',
+    emptyTitle: 'Nothing to pay back', emptyText: 'When someone pays for you, or you buy on credit, open “Add more” on the expense and pick Payable. For money you borrowed, tap Add money you borrowed.',
+    loanTitle: 'Money borrowed', loanAdd: 'Add money you borrowed', loanWho: 'Who did you borrow from?', loanToast: (amt, who) => `Borrowed ${amt} from ${who}`,
+    repaidLabel: 'You have paid back'
   },
 };
 const ledgerOf = (e, kind) => e[LEDGER[kind].field];
@@ -251,6 +260,25 @@ const ledgerDone = (e, kind) => !!ledgerOf(e, kind)?.[LEDGER[kind].done];
 const ledgerItems = (kind) => S.expenses.filter((e) => ledgerOn(e, kind));
 const ledgerPending = (kind) => ledgerItems(kind).filter((e) => !ledgerDone(e, kind));
 const pendingClaims = () => ledgerPending('receivable');
+
+/* ---------- loans ----------
+   Money lent (a receivable) or borrowed (a payable) with no expense behind it, so never counted as spending.
+   Repayments can come in parts; a loan is done once it is fully repaid. */
+const loanRepaid = (l) => sum(l.repayments, (r) => Number(r.amount) || 0);
+const loanLeft = (l) => Math.max(0, (Number(l.amount) || 0) - loanRepaid(l));
+const loanDone = (l) => loanLeft(l) <= 0;
+const loansOf = (kind) => S.loans.filter((l) => l.kind === kind);
+const openLoans = (kind) => loansOf(kind).filter((l) => !loanDone(l));
+
+// Still owed either way: open expense items plus what is left on open loans.
+const owedCount = (kind) => ledgerPending(kind).length + openLoans(kind).length;
+const owedTotal = (kind) => sum(ledgerPending(kind), claimAmt) + sum(openLoans(kind), loanLeft);
+const owedPeople = (kind) => [...new Set([...ledgerPending(kind).map((e) => ledgerWho(e, kind)), ...openLoans(kind).map((l) => l.who.trim())].filter(Boolean))];
+function owedWith(kind, name) {
+  const n = name.trim().toLowerCase();
+  return sum(ledgerPending(kind).filter((e) => ledgerWho(e, kind).toLowerCase() === n), claimAmt)
+    + sum(openLoans(kind).filter((l) => l.who.trim().toLowerCase() === n), loanLeft);
+}
 function knownTitles() {
   const seen = new Map();
   for (const t of S.titles) seen.set(t.name.toLowerCase(), { name: t.name, saved: true, t });
@@ -263,6 +291,7 @@ function knownTitles() {
 function knownPeople() {
   const set = new Map();
   for (const p of S.people) set.set(p.name.toLowerCase(), p.name);
+  for (const l of S.loans) { const n = (l.who || '').trim(); if (n && !set.has(n.toLowerCase())) set.set(n.toLowerCase(), n); }
   for (const e of S.expenses) for (const kind of ['receivable', 'payable']) {
     const n = ledgerOn(e, kind) && ledgerWho(e, kind); if (!n) continue;
     const k = n.toLowerCase(); if (!set.has(k)) set.set(k, n);
@@ -373,5 +402,14 @@ function buildSampleData() {
   }
   // A planned-but-not-yet-bought item this month
   add({ title: 'Winter jackets', categoryId: 'clothing', methodId: 'credit', date: today, expected: 15000, actual: null, paid: false, note: 'Planned for the weekend' });
+  // Loans with no expense behind them: one partly paid back each way, one settled
+  st.loans.push(
+    { id: uid() + 'l1', createdAt: t++, kind: 'receivable', who: 'Sara', amount: 20000, date: addDays(today, -40), dueDate: addDays(today, 20), note: 'For her laptop',
+      repayments: [{ id: uid() + 'r1', date: addDays(today, -10), amount: 8000 }] },
+    { id: uid() + 'l2', createdAt: t++, kind: 'payable', who: 'Bilal', amount: 50000, date: addDays(today, -75), dueDate: null, note: 'Car repair',
+      repayments: [{ id: uid() + 'r2', date: addDays(today, -45), amount: 15000 }, { id: uid() + 'r3', date: addDays(today, -15), amount: 15000 }] },
+    { id: uid() + 'l3', createdAt: t++, kind: 'receivable', who: 'Hamza', amount: 5000, date: addDays(today, -120), dueDate: null, note: '',
+      repayments: [{ id: uid() + 'r4', date: addDays(today, -90), amount: 5000 }] },
+  );
   return st;
 }

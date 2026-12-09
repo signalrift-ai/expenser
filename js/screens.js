@@ -27,8 +27,6 @@ function renderHome() {
   const p = budget ? st.actual / budget : 0;
   const fill = p > 1 ? 'over' : p > 0.85 ? 'warn' : '';
   const due = dues();
-  const recv = ledgerPending('receivable');
-  const pay = ledgerPending('payable');
   const recent = sortByDateDesc(S.expenses.filter((e) => e.actual != null)).slice(0, 4);
   const name = (S.settings.name || '').trim();
 
@@ -68,21 +66,22 @@ function renderHome() {
       <div class="row-amt num">${money(e.actual ?? e.expected)}</div>
     </div>`;
   };
-  const ledgerRow = (kind, items) => {
-    if (!items.length) return '';
+  // Expense items and loans together, so one row says what is still owed each way.
+  const ledgerRow = (kind) => {
+    if (!owedCount(kind)) return '';
     const L = LEDGER[kind];
-    const people = [...new Set(items.map((e) => ledgerWho(e, kind)).filter(Boolean))];
+    const people = owedPeople(kind);
     return `<button type="button" class="row" data-act="go" data-to="${L.route}">
       ${bubble(L.icon, L.color, 'sm', 17)}
       <div class="row-main"><div class="row-title">${L.todo}</div><div class="row-sub">${esc(people.slice(0, 2).join(', '))}${people.length > 2 ? ` +${people.length - 2}` : ''}</div></div>
-      <div class="row-amt num">${money(sum(items, claimAmt))}</div>
+      <div class="row-amt num">${money(owedTotal(kind))}</div>
       <span class="chev">${ic('right', 18)}</span>
     </button>`;
   };
-  const todo = due.length || recv.length || pay.length ? `
+  const todo = due.length || owedCount('receivable') || owedCount('payable') ? `
     <section class="section">
       <div class="section-head"><h2 class="section-title">To do</h2>${due.length > 3 ? `<a class="link" href="#/dues">All ${due.length} bills</a>` : ''}</div>
-      <div class="list">${due.slice(0, 3).map(billRow).join('')}${ledgerRow('payable', pay)}${ledgerRow('receivable', recv)}</div>
+      <div class="list">${due.slice(0, 3).map(billRow).join('')}${ledgerRow('payable')}${ledgerRow('receivable')}</div>
     </section>` : '';
 
   const recentBlock = recent.length ? `

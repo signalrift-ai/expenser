@@ -13,7 +13,8 @@ A mobile expense tracker and budget manager. It runs in the phone's browser and 
 - **Due dates**: set a due date on any expense. Unpaid ones show on Home and under More → Due dates (Overdue, Next 7 days, Later), each with a one-tap "Mark paid".
 - **Receivables**: when you pay for something someone owes you back, open "Add more" on the expense and pick **Receivable**. Write who owes you, then tick **Received** when the money comes back.
 - **Payables**: when someone pays for you, or you buy on credit, pick **Payable** and write who you owe. Tick **Paid back** once you have paid them.
-- More → Receivables and More → Payables group open items by person, with a "Mark all" button. Home shows both totals under **To do**.
+- **Loans**: money you lent or borrowed with no purchase behind it. Add one from More → Receivables (**Add money you lent**) or More → Payables (**Add money you borrowed**). Loans never count as spending. Record repayments as they come, in parts if needed; a loan closes once it is fully repaid.
+- More → Receivables and More → Payables group open items and loans by person, with a "Mark all" button. Home shows both totals under **To do**.
 
 **Insights**
 - **Monthly**: totals and percentages by category on a donut chart, with budget progress, expected vs actual for each category, a payment-method breakdown and a six-month trend.

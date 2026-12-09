@@ -163,10 +163,23 @@ const ACTIONS = {
   'settle-all'(el) {
     const kind = el.dataset.k, L = LEDGER[kind];
     const who = el.dataset.who.trim().toLowerCase();
-    const items = ledgerPending(kind).filter((e) => (ledgerWho(e, kind) || 'Not specified').toLowerCase() === who);
+    const match = (n) => (n || 'Not specified').toLowerCase() === who;
+    const items = ledgerPending(kind).filter((e) => match(ledgerWho(e, kind)));
     items.forEach((e) => { const x = ledgerOf(e, kind); x[L.done] = true; x[L.doneAt] = todayISO(); });
+    // Loans are closed with one last repayment for whatever is left.
+    const added = openLoans(kind).filter((l) => match(l.who.trim())).map((l) => { const r = { id: uid(), date: todayISO(), amount: loanLeft(l), full: true }; l.repayments.push(r); return { l, r }; });
     commit(); render();
-    toast(L.allToast(items.length), { action: 'Undo', onAction() { items.forEach((e) => { const x = ledgerOf(e, kind); x[L.done] = false; x[L.doneAt] = null; }); commit(); render(); } });
+    toast(L.allToast(items.length + added.length), { action: 'Undo', onAction() {
+      items.forEach((e) => { const x = ledgerOf(e, kind); x[L.done] = false; x[L.doneAt] = null; });
+      added.forEach(({ l, r }) => { l.repayments = l.repayments.filter((y) => y.id !== r.id); });
+      commit(); render();
+    } });
+  },
+  'add-loan': (el) => openLoanForm({ kind: el.dataset.k }),
+  'edit-loan': (el) => openLoanForm({ id: el.dataset.id }),
+  'repay-loan'(el) {
+    const l = S.loans.find((x) => x.id === el.dataset.id); if (!l) return;
+    if (loanDone(l)) openLoanForm({ id: l.id }); else openRepayment(l.id);
   },
   'add-income': () => openIncomeEditor(null),
   'edit-income': (el) => openIncomeEditor(el.dataset.id),
@@ -222,7 +235,7 @@ const ACTIONS = {
     else doIt();
   },
   'erase-all'() {
-    confirmSheet({ title: 'Erase everything?', text: 'All expenses, budgets, receivables, payables, goals and lists on this device will be deleted. This cannot be undone.', okText: 'Erase all', danger: true, icon: 'trash',
+    confirmSheet({ title: 'Erase everything?', text: 'All expenses, budgets, receivables, payables, loans, goals and lists on this device will be deleted. This cannot be undone.', okText: 'Erase all', danger: true, icon: 'trash',
       onOk() { const theme = S.settings.theme; S = freshState(); S.settings.theme = theme; commit(); go('home'); render(); toast('All data erased', { icon: 'trash' }); } });
   },
   'ob-start'() {
