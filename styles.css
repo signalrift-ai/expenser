@@ -678,6 +678,46 @@ input[type="date"].input { min-width: 0; max-width: 100%; padding-right: 10px; f
 .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; background: var(--c, var(--brand)); flex: none; }
 .foot-note { text-align: center; color: var(--text-3); font-size: 12px; margin: 28px 0 6px; font-weight: 600; }
 
+/* ---------- Barakah in Rizq ---------- */
+.bk-intro, .bk-item { --bk: #0D9488; --bk-soft: rgba(13, 148, 136, .09); --bk-text: #0F766E; }
+[data-theme="dark"] .bk-intro, [data-theme="dark"] .bk-item { --bk: #2DD4BF; --bk-soft: rgba(45, 212, 191, .1); --bk-text: #5EEAD4; }
+.bk-intro { display: flex; gap: 12px; align-items: flex-start; padding: 16px; }
+.bk-intro p { margin: 0; font-size: 15px; line-height: 1.55; font-weight: 560; }
+.bk-items { display: grid; gap: 10px; }
+.bk-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-1); overflow: hidden; }
+.bk-item summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 64px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.bk-item summary::-webkit-details-marker { display: none; }
+.bk-item summary:active { background: var(--surface-2); }
+.bk-item summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-lg); }
+.bk-n { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--bk-soft); color: var(--bk-text); }
+.bk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bk-t .t { font-weight: 750; font-size: 15.5px; letter-spacing: -.01em; }
+.bk-t .s { font-size: 13px; color: var(--text-2); font-weight: 550; margin-top: 1px; }
+.bk-t .s::first-letter { text-transform: uppercase; }
+.bk-chev { flex: none; color: var(--text-3); display: grid; transition: transform .2s ease; }
+.bk-item[open] .bk-chev { transform: rotate(180deg); }
+.bk-item[open] summary { border-bottom: 1px solid var(--border); }
+.bk-body { padding: 14px 16px 16px; display: grid; gap: 14px; animation: bkIn .22s ease; }
+@keyframes bkIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.bk-quote, .bk-dua { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--bk-soft); border-left: 3px solid var(--bk); }
+.bk-quote blockquote { margin: 0; font-size: 15px; line-height: 1.55; font-weight: 560; }
+.bk-lead { font-size: 13px; font-weight: 700; color: var(--bk-text); margin-bottom: 6px; }
+.bk-quote figcaption, .bk-dua figcaption { margin-top: 8px; font-size: 12.5px; font-weight: 650; color: var(--text-2); }
+.bk-dua .ar { margin: 2px 0 6px; font-size: 25px; line-height: 1.9; text-align: right; font-family: "Geeza Pro", "SF Arabic", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Segoe UI", serif; font-weight: 400; }
+.bk-dua .tr { margin: 0; font-style: italic; font-size: 14px; color: var(--text-2); font-weight: 550; }
+.bk-dua .en { margin: 4px 0 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
+.bk-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.bk-list li { position: relative; padding-left: 20px; font-size: 14.5px; line-height: 1.5; }
+.bk-list li::before { content: ''; position: absolute; left: 4px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--bk); }
+.bk-p { margin: 0; font-size: 14.5px; line-height: 1.55; }
+
+/* ---------- Suggestions box ---------- */
+.bubble.xs { width: 26px; height: 26px; border-radius: 8px; }
+.field > .lbl.sg-lbl { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.sg-err { color: var(--danger-text); font-weight: 650; font-size: 13.5px; text-align: center; min-height: 0; }
+.sg-err:empty { display: none; }
+.sg-send { font-size: 12.5px; font-weight: 650; color: var(--text-2); text-align: center; margin-bottom: 8px; }
+
 @media (max-width: 360px) {
   :root { --gutter: 14px; }
   .hero-amount { font-size: 32px; }

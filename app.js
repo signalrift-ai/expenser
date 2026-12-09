@@ -9,6 +9,7 @@ const ROUTES = {
   budget: { render: renderBudget, tab: 'more', parent: 'more' },
   receivables: { render: () => renderLedger('receivable'), tab: 'more', parent: 'more' },
   payables: { render: () => renderLedger('payable'), tab: 'more', parent: 'more' },
+  barakah: { render: renderBarakah, tab: 'more', parent: 'more' },
   dues: { render: renderDues, tab: 'more', parent: 'more' },
   goals: { render: renderGoals, tab: 'more', parent: 'more' },
   categories: { render: renderCategories, tab: 'more', parent: 'more' },
@@ -56,7 +57,8 @@ function render() {
   }
   lastRoute = r;
   renderTabbar(ROUTES[r].tab);
-  document.title = r === 'home' ? 'Expenser' : `${r[0].toUpperCase() + r.slice(1)} · Expenser`;
+  const pageName = { barakah: 'Barakah in Rizq' }[r] || r[0].toUpperCase() + r.slice(1);
+  document.title = r === 'home' ? 'Expenser' : `${pageName} · Expenser`;
 }
 
 /* ---------- theme ---------- */
@@ -84,15 +86,22 @@ function download(filename, text, type) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-function toCSV(list) {
+// Expenses first; loans follow under their own heading, since they have different columns.
+function toCSV(list, loans = []) {
   const q = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const loanHead = ['Date', 'Type', 'Person', 'Amount', 'Repaid', 'Left', 'Status', 'Repay by', 'Repayments', 'Note'];
+  const loanRows = [...loans].sort((a, b) => a.date.localeCompare(b.date)).map((l) => [
+    l.date, l.kind === 'receivable' ? 'Lent' : 'Borrowed', l.who, l.amount, loanRepaid(l), loanLeft(l), loanDone(l) ? 'Repaid' : 'Open', l.dueDate || '',
+    [...l.repayments].sort((a, b) => a.date.localeCompare(b.date)).map((r) => `${r.date}: ${r.amount}`).join('; '), l.note || '',
+  ]);
+  const loanPart = loans.length ? [[], ['Loans'], loanHead, ...loanRows] : [];
   const head = ['Date', 'Title', 'Category', 'Paid with', 'Expected', 'Actual', 'Difference', 'Due date', 'Paid', 'Receivable from', 'Received', 'Received on', 'Payable to', 'Paid back', 'Paid back on', 'Note'];
   const rows = [...list].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [
     e.date, e.title, catById(e.categoryId).name, methodById(e.methodId)?.name || '', e.expected ?? '', e.actual ?? '',
     e.expected != null && e.actual != null ? e.expected - e.actual : '', e.dueDate || '', e.paid ? 'Yes' : 'No',
     ...['receivable', 'payable'].flatMap((k) => ledgerOn(e, k) ? [ledgerWho(e, k), ledgerDone(e, k) ? 'Yes' : 'No', ledgerOf(e, k)[LEDGER[k].doneAt] || ''] : ['', '', '']), e.note || '',
   ]);
-  return '﻿' + [head, ...rows].map((r) => r.map(q).join(',')).join('\r\n');
+  return '﻿' + [head, ...rows, ...loanPart].map((r) => r.map(q).join(',')).join('\r\n');
 }
 
 /* ---------- actions ---------- */
@@ -136,7 +145,13 @@ const ACTIONS = {
   'toggle-search'() { ui.showSearch = !ui.showSearch; if (!ui.showSearch) ui.search = ''; render(); if (ui.showSearch) $('[data-on="exp-search"]')?.focus(); },
   'plan-month': () => openPlanMonth(ui.month),
   'copy-last': () => copyLastMonth(ui.month),
-  'export-month'() { download(`expenser-${ui.month}.csv`, toCSV(byMonth(ui.month)), 'text/csv;charset=utf-8'); toast('CSV exported', { icon: 'download' }); },
+  'export-month'() {
+    // Loans taken that month, or with a repayment in it.
+    const ym = ui.month, inMonth = (d) => d.startsWith(ym);
+    const loans = S.loans.filter((l) => inMonth(l.date) || l.repayments.some((r) => inMonth(r.date)));
+    download(`expenser-${ym}.csv`, toCSV(byMonth(ym), loans), 'text/csv;charset=utf-8');
+    toast('CSV exported', { icon: 'download' });
+  },
   'ins-mode'(el) { ui.insMode = el.dataset.m; render(); },
   'cat-range'(el) {
     ui.insMode = 'range';
@@ -195,6 +210,7 @@ const ACTIONS = {
   'add-title': () => openTitleEditor(null),
   'edit-title': (el) => openTitleEditor(el.dataset.id),
   'add-person': () => openPersonEditor(null),
+  suggest: () => openSuggestions(),
   'edit-person': (el) => openPersonEditor(el.dataset.name),
   'edit-name'() {
     openPrompt({ title: 'Your name', label: 'Shown in the greeting on Home', value: S.settings.name, placeholder: 'Your first name', onSave(v) { S.settings.name = v; commit(); render(); } });
@@ -223,7 +239,7 @@ const ACTIONS = {
     toast('Backup saved', { icon: 'download' });
   },
   'import-json'() { $('#importFile').value = ''; $('#importFile').click(); },
-  'export-csv'() { download(`expenser-all-${todayISO()}.csv`, toCSV(S.expenses), 'text/csv;charset=utf-8'); toast('CSV exported', { icon: 'download' }); },
+  'export-csv'() { download(`expenser-all-${todayISO()}.csv`, toCSV(S.expenses, S.loans),'text/csv;charset=utf-8'); toast('CSV exported', { icon: 'download' }); },
   'load-sample'() {
     const doIt = () => {
       const keep = { name: S.settings.name, theme: S.settings.theme, currency: S.settings.currency };

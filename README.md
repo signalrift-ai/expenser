@@ -15,6 +15,13 @@ A mobile expense tracker and budget manager. It runs in the phone's browser and 
 - **Payables**: when someone pays for you, or you buy on credit, pick **Payable** and write who you owe. Tick **Paid back** once you have paid them.
 - **Loans**: money you lent or borrowed with no purchase behind it. Add one from More → Receivables (**Add money you lent**) or More → Payables (**Add money you borrowed**). Loans never count as spending. Record repayments as they come, in parts if needed; a loan closes once it is fully repaid.
 - More → Receivables and More → Payables group open items and loans by person, with a "Mark all" button. Home shows both totals under **To do**.
+- **CSV export** (a month, or everything) lists expenses first, then loans under their own heading with what has been repaid.
+
+**Barakah in Rizq**
+- More → Barakah in Rizq: ten points on blessing in your provision. Tap a point to open it, tap again to close it.
+
+**Suggestions box**
+- More → Suggestions box: people say what is working well, what is not, what features they want and what to improve. The message opens ready to send in WhatsApp or email to Wonder Works (set in `js/suggest.js`).
 
 **Insights**
 - **Monthly**: totals and percentages by category on a donut chart, with budget progress, expected vs actual for each category, a payment-method breakdown and a six-month trend.
@@ -70,6 +77,9 @@ js/ui.js                Bottom sheets, toasts, charts, shared components
 js/screens.js           Home, Expenses, Insights
 js/pages.js             More, Budget, Receivables, Payables, Due dates, Goals, lists
 js/forms.js             Expense form and all editors
+js/promo.js             Wonder Works sponsor messages
+js/barakah.js           Barakah in Rizq page
+js/suggest.js           Suggestions box
 sw.js                   Offline support
 manifest.webmanifest    Install settings
 icons/                  App icons (SVG + PNG)

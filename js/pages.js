@@ -36,6 +36,10 @@ function renderMore() {
       <a class="quick wide" href="#/goals">${bubble('coins', '#0EA5E9', 'sm', 18)}<div><div class="t">Savings goals</div><div class="s">${goals.length ? `${goals.length} active` : 'Start one'}</div></div></a>
     </div>
 
+    <div class="list mt-16">
+      <a class="row" href="#/barakah">${bubble('sparkles', '#0D9488', 'sm', 18)}<div class="row-main"><div class="row-title">Barakah in Rizq</div><div class="row-sub">10 points on blessing in your provision</div></div><span class="chev">${ic('right', 18)}</span></a>
+    </div>
+
     <div class="group-label">Your lists</div>
     <div class="list">
       ${navRow('categories', 'grid', '#F97316', 'Categories', S.categories.length)}
@@ -50,11 +54,16 @@ function renderMore() {
       ${actRow('pick-theme', S.settings.theme === 'dark' ? 'moon' : 'sun', '#8B5CF6', 'Appearance', themeName)}
     </div>
 
+    <div class="group-label">Help us improve</div>
+    <div class="list">
+      ${actRow('suggest', 'heart', '#DB2777', 'Suggestions box', 'Tell us what works and what to improve')}
+    </div>
+
     <div class="group-label">Your data</div>
     <div class="list">
       ${actRow('export-json', 'download', '#2563EB', 'Back up data', 'Save a .json file you can restore later')}
       ${actRow('import-json', 'upload', '#2563EB', 'Restore from backup')}
-      ${actRow('export-csv', 'sheet', '#16A34A', 'Export all expenses (CSV)', 'Opens in Excel or Google Sheets')}
+      ${actRow('export-csv', 'sheet', '#16A34A', 'Export expenses &amp; loans (CSV)', 'Opens in Excel or Google Sheets')}
       ${actRow('load-sample', 'sparkles', '#D946EF', 'Load sample data', 'Replaces your data with a demo')}
       ${actRow('erase-all', 'trash', '#E5484D', 'Erase all data')}
     </div>
