@@ -465,7 +465,7 @@ function openGoalEditor(id) {
       if (!target || target <= 0) { fieldErr($('[name=target]', s.el).parentElement, 'Enter a target.'); return; }
       const rec = { name, target, saved: num($('[name=saved]', s.el).value) || 0, due: $('[name=due]', s.el).value || null, icon: st.icon, color: st.color };
       if (ex) Object.assign(ex, rec); else S.goals.push({ id: uid(), ...rec });
-      commit(); s.close(); render(); toast(ex ? 'Goal updated' : 'Goal created');
+      commit(); s.close(); render(); toast(ex ? 'Goal updated' : 'Goal created'); promoAfterGoal();
     }
     if (b.hasAttribute('data-del')) { confirmSheet({ title: `Delete “${ex.name}”?`, text: 'This removes the goal and its progress.', okText: 'Delete', danger: true, icon: 'trash', onOk() { S.goals = S.goals.filter((g) => g.id !== ex.id); commit(); s.close(); render(); } }); }
   });
@@ -479,6 +479,7 @@ function openGoalAddMoney(id) {
       if (!v) return false;
       g.saved = Math.max(0, (Number(g.saved) || 0) + v); commit(); render();
       toast(g.saved >= g.target ? `Goal reached: ${g.name}!` : `${money(v)} added`, { icon: g.saved >= g.target ? 'sparkles' : 'checkCircle' });
+      promoAfterGoal();
     },
   });
 }

@@ -290,6 +290,7 @@ applyTheme();
 if (!location.hash) history.replaceState(null, '', '#/home');
 navStack.push(routeName());
 render();
+promoOnLaunch();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
