@@ -1,9 +1,9 @@
 /* Expenser service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'expenser-v1.1.0';
+const VERSION = 'expenser-v1.1.1';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './js/icons.js', './js/core.js', './js/ui.js', './js/screens.js', './js/pages.js', './js/forms.js', './js/promo.js',
-  './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './img/wonderworks-logo.png',
 ];
 
 self.addEventListener('install', (e) => {

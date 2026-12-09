@@ -539,8 +539,7 @@ input[type="date"].input { min-width: 0; max-width: 100%; padding-right: 10px; f
     #0D0B1F;
   box-shadow: 0 22px 44px -24px rgba(42, 28, 158, .8);
 }
-.ww-word { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
-.ww-word small { font-size: 10px; font-weight: 700; letter-spacing: .34em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+.ww-logo { display: block; width: auto; height: 40px; }
 .promo-hero h3 { margin: 22px 0 8px; font-size: 25px; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
 .promo-hero.grow h3 { margin-top: 10px; }
 .promo-hero p { margin: 0; color: rgba(255, 255, 255, .8); font-size: 14px; line-height: 1.5; }

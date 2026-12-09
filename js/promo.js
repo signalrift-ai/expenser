@@ -19,7 +19,7 @@ const promoState = { goalShown: false, hiddenAt: 0 };
 // utm tags let Wonder Works' analytics show which clicks came from Expenser.
 const promoLink = (campaign) => `${PROMO.site}?utm_source=expenser&utm_medium=app&utm_campaign=${campaign}`;
 
-const promoWordmark = () => `<div class="ww-word">Wonder Works<small>Systems</small></div>`;
+const promoWordmark = () => `<img class="ww-logo" src="img/wonderworks-logo.png" alt="Wonder Works Systems" width="600" height="159">`;
 
 function openPromoSheet({ label, body, cta, campaign, later }) {
   $('#toasts').innerHTML = ''; // a leftover toast would sit on top of the button

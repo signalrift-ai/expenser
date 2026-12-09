@@ -2,7 +2,7 @@
 'use strict';
 
 const STORE_KEY = 'expenser.data.v1';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 
 /* ---------- small utils ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
