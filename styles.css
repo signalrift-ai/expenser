@@ -637,6 +637,8 @@ input[type="date"].input { min-width: 0; max-width: 100%; padding-right: 10px; f
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .quick { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); text-align: left; box-shadow: var(--shadow-1); min-height: 112px; }
 .quick:active { transform: scale(.98); }
+.quick.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 0; }
+.hero.hero-owe { background: linear-gradient(135deg, #FB923C 0%, #EA580C 55%, #9A3412 100%); box-shadow: 0 22px 44px -22px rgba(234, 88, 12, .7); }
 .quick .t { font-weight: 780; font-size: 14.5px; }
 .quick .s { font-size: 12.5px; color: var(--text-2); font-weight: 600; margin-top: 1px; }
 

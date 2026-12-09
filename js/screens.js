@@ -11,7 +11,7 @@ const ui = {
   insMode: 'month',
   insMonth: thisMonth(),
   range: { preset: 'ytd', from: todayISO().slice(0, 4) + '-01-01', to: todayISO(), cats: [] },
-  claimsTab: 'pending',
+  ledgerTab: { receivable: 'pending', payable: 'pending' },
   budgetMonth: thisMonth(),
   duesTab: 'open',
 };
@@ -27,8 +27,8 @@ function renderHome() {
   const p = budget ? st.actual / budget : 0;
   const fill = p > 1 ? 'over' : p > 0.85 ? 'warn' : '';
   const due = dues();
-  const claims = pendingClaims();
-  const claimTotal = sum(claims, claimAmt);
+  const recv = ledgerPending('receivable');
+  const pay = ledgerPending('payable');
   const recent = sortByDateDesc(S.expenses.filter((e) => e.actual != null)).slice(0, 4);
   const name = (S.settings.name || '').trim();
 
@@ -56,7 +56,7 @@ function renderHome() {
       </div>
     </section>` : '';
 
-  // Bills and claims in one short list: only what needs doing.
+  // Bills, then money owed either way, in one short list: only what needs doing.
   const billRow = (e) => {
     const r = relDue(e.dueDate);
     return `<div class="row todo-row">
@@ -68,18 +68,21 @@ function renderHome() {
       <div class="row-amt num">${money(e.actual ?? e.expected)}</div>
     </div>`;
   };
-  const people = [...new Set(claims.map((e) => e.claim.from).filter(Boolean))];
-  const claimRow = claims.length ? `
-    <button type="button" class="row" data-act="go" data-to="claims">
-      ${bubble('handCoins', 'var(--mint)', 'sm', 17)}
-      <div class="row-main"><div class="row-title">Money to collect</div><div class="row-sub">${esc(people.slice(0, 2).join(', '))}${people.length > 2 ? ` +${people.length - 2}` : ''}</div></div>
-      <div class="row-amt num">${money(claimTotal)}</div>
+  const ledgerRow = (kind, items) => {
+    if (!items.length) return '';
+    const L = LEDGER[kind];
+    const people = [...new Set(items.map((e) => ledgerWho(e, kind)).filter(Boolean))];
+    return `<button type="button" class="row" data-act="go" data-to="${L.route}">
+      ${bubble(L.icon, L.color, 'sm', 17)}
+      <div class="row-main"><div class="row-title">${L.todo}</div><div class="row-sub">${esc(people.slice(0, 2).join(', '))}${people.length > 2 ? ` +${people.length - 2}` : ''}</div></div>
+      <div class="row-amt num">${money(sum(items, claimAmt))}</div>
       <span class="chev">${ic('right', 18)}</span>
-    </button>` : '';
-  const todo = due.length || claims.length ? `
+    </button>`;
+  };
+  const todo = due.length || recv.length || pay.length ? `
     <section class="section">
       <div class="section-head"><h2 class="section-title">To do</h2>${due.length > 3 ? `<a class="link" href="#/dues">All ${due.length} bills</a>` : ''}</div>
-      <div class="list">${due.slice(0, 3).map(billRow).join('')}${claimRow}</div>
+      <div class="list">${due.slice(0, 3).map(billRow).join('')}${ledgerRow('payable', pay)}${ledgerRow('receivable', recv)}</div>
     </section>` : '';
 
   const recentBlock = recent.length ? `
@@ -91,7 +94,7 @@ function renderHome() {
   const empty = !S.expenses.length ? `
     <section class="section card">${emptyBlock({
       title: 'Your first expense',
-      text: 'Tap + to note what you spent. Add expected amounts, due dates and claims whenever you need them.',
+      text: 'Tap + to note what you spent. Add expected amounts, due dates, receivables and payables whenever you need them.',
       actions: `<button class="btn primary" type="button" data-act="new-expense">${ic('plus', 18, 2.6)}Add expense</button>
                 <button class="btn ghost" type="button" data-act="load-sample">${ic('sparkles', 18)}Explore with sample data</button>`,
     })}</section>` : '';
@@ -119,8 +122,8 @@ const EXP_FILTERS = [
   { id: 'all', name: 'All', test: () => true },
   { id: 'unpaid', name: 'Unpaid', test: (e) => !e.paid },
   { id: 'due', name: 'Due dates', test: (e) => !!e.dueDate },
-  { id: 'claim', name: 'To claim', test: (e) => e.claim?.on && !e.claim.claimed },
-  { id: 'claimed', name: 'Claimed', test: (e) => e.claim?.on && e.claim.claimed },
+  { id: 'receivable', name: 'To receive', test: (e) => ledgerOn(e, 'receivable') && !ledgerDone(e, 'receivable') },
+  { id: 'payable', name: 'To pay back', test: (e) => ledgerOn(e, 'payable') && !ledgerDone(e, 'payable') },
   { id: 'planned', name: 'Planned only', test: (e) => e.actual == null },
 ];
 
@@ -130,7 +133,7 @@ function filteredMonth() {
   const q = ui.search.trim().toLowerCase();
   let list = st.list.filter(f.test);
   if (ui.expCat) list = list.filter((e) => catById(e.categoryId).id === ui.expCat);
-  if (q) list = list.filter((e) => [e.title, e.note, catById(e.categoryId).name, methodById(e.methodId)?.name, e.claim?.from].join(' ').toLowerCase().includes(q));
+  if (q) list = list.filter((e) => [e.title, e.note, catById(e.categoryId).name, methodById(e.methodId)?.name, ledgerWho(e, 'receivable'), ledgerWho(e, 'payable')].join(' ').toLowerCase().includes(q));
   return { st, list };
 }
 

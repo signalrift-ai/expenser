@@ -11,7 +11,9 @@ A mobile expense tracker and budget manager. It runs in the phone's browser and 
 - **Categories**: Fuel, Grocery, Eat Outs Friends, Eat Outs Family, Clothing, School Fees, Mobile Bills, Utility Bills and Other. You can add your own, each with an icon, a colour and a budget.
 - **Paid with**: Debit Card, Credit Card, Cash and Direct Bank Account. You can add others such as JazzCash, Easypaisa or Cheque.
 - **Due dates**: set a due date on any expense. Unpaid ones show on Home and under More → Due dates (Overdue, Next 7 days, Later), each with a one-tap "Mark paid".
-- **Claims**: switch on "Claim this amount" when you paid for something someone else owes you. Write who owes you, then tick **Claimed** when the money comes back. More → Claims groups pending claims by person and has a "Mark all" button.
+- **Receivables**: when you pay for something someone owes you back, open "Add more" on the expense and pick **Receivable**. Write who owes you, then tick **Received** when the money comes back.
+- **Payables**: when someone pays for you, or you buy on credit, pick **Payable** and write who you owe. Tick **Paid back** once you have paid them.
+- More → Receivables and More → Payables group open items by person, with a "Mark all" button. Home shows both totals under **To do**.
 
 **Insights**
 - **Monthly**: totals and percentages by category on a donut chart, with budget progress, expected vs actual for each category, a payment-method breakdown and a six-month trend.
@@ -65,7 +67,7 @@ js/icons.js             Icon set
 js/core.js              Data model, storage, calculations, sample data
 js/ui.js                Bottom sheets, toasts, charts, shared components
 js/screens.js           Home, Expenses, Insights
-js/pages.js             More, Budget, Claims, Due dates, Goals, lists
+js/pages.js             More, Budget, Receivables, Payables, Due dates, Goals, lists
 js/forms.js             Expense form and all editors
 sw.js                   Offline support
 manifest.webmanifest    Install settings

@@ -1,7 +1,7 @@
 {
   "name": "Expenser",
   "short_name": "Expenser",
-  "description": "Note monthly expenses, plan expected vs actual, track budgets, due dates and claims.",
+  "description": "Note monthly expenses, plan expected vs actual, track budgets, due dates, receivables and payables.",
   "id": "./",
   "start_url": "./#/home",
   "scope": "./",
@@ -19,6 +19,6 @@
   ],
   "shortcuts": [
     { "name": "Expenses", "url": "./#/expenses", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Claims", "url": "./#/claims", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Receivables", "url": "./#/receivables", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

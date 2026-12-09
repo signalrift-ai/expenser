@@ -52,6 +52,7 @@ const ICONS = {
   phonePay: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01M9 7h6M9 11h6"/>',
   cheque: '<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 10h6M6 14h3M15 14l3-3"/>',
   arrowIn: '<path d="M17 7 7 17M17 17H7V7"/>',
+  arrowOut: '<path d="M7 7h10v10M7 17 17 7"/>',
 
   /* Category glyphs */
   fuel: '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>',

@@ -23,18 +23,22 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
   const editing = id ? S.expenses.find((x) => x.id === id) : null;
   const onExpenses = (location.hash || '').startsWith('#/expenses');
   const defDate = onExpenses && ui.month !== thisMonth() ? monthStart(ui.month) : todayISO();
-  const e = editing ? structuredClone(editing) : {
+  const e = editing ? { ...structuredClone(editing), claim: { on: false, from: '', claimed: false, claimedAt: null, ...editing.claim }, payable: { on: false, to: '', settled: false, settledAt: null, ...editing.payable } } : {
     title: '', categoryId: '', methodId: '', expected: null, actual: null, date: defDate, dueDate: null, paid: false, note: '',
-    ...preset, claim: { on: false, from: '', claimed: false, claimedAt: null, ...(preset.claim || {}) },
+    ...preset,
+    claim: { on: false, from: '', claimed: false, claimedAt: null, ...(preset.claim || {}) },
+    payable: { on: false, to: '', settled: false, settledAt: null, ...(preset.payable || {}) },
   };
-  const f = { cat: e.categoryId, method: e.methodId, claimed: !!e.claim.claimed };
+  const KINDS = ['receivable', 'payable'];
+  const f = { cat: e.categoryId, method: e.methodId, done: Object.fromEntries(KINDS.map((k) => [k, ledgerDone(e, k)])) };
   // Optional parts stay folded away until they are needed (or already have a value).
-  const extra = { expected: e.expected != null, due: !!e.dueDate, claim: !!e.claim.on, note: !!e.note };
+  const extra = { expected: e.expected != null, due: !!e.dueDate, receivable: ledgerOn(e, 'receivable'), payable: ledgerOn(e, 'payable'), note: !!e.note };
   const c = cur();
   const EXTRAS = [
     { id: 'expected', icon: 'target', name: 'Expected amount', color: 'var(--brand)' },
     { id: 'due', icon: 'clock', name: 'Due date', color: 'var(--warn)' },
-    { id: 'claim', icon: 'handCoins', name: 'Claim it back', color: 'var(--mint)' },
+    { id: 'receivable', icon: LEDGER.receivable.icon, name: 'Receivable', color: LEDGER.receivable.color },
+    { id: 'payable', icon: LEDGER.payable.icon, name: 'Payable', color: LEDGER.payable.color },
     { id: 'note', icon: 'edit', name: 'Note', color: 'var(--text-2)' },
   ];
 
@@ -79,15 +83,16 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
       </label>
     </div>
 
-    <div class="extra-panel" data-panel="claim" ${extra.claim ? '' : 'hidden'}>
-      <label class="lbl" for="fFrom">Who pays you back?</label>
-      <input class="input" id="fFrom" name="from" placeholder="Person or company, e.g. Office" value="${esc(e.claim.from)}" autocomplete="off" maxlength="60">
-      <div class="suggest" data-people>${knownPeople().map((n) => `<button type="button" class="chip ${n === e.claim.from ? 'on' : ''}" data-person="${esc(n)}">${ic('user', 15)}${esc(n)}</button>`).join('')}</div>
-      <button type="button" class="toggle-row mt-12" data-claimed style="width:100%;text-align:left">
-        <span class="check ${f.claimed ? 'on' : ''}">${ic('check', 16, 3)}</span>
-        <div class="main"><div class="t">Claimed</div><div class="s" data-claimed-hint>${f.claimed ? (e.claim.claimedAt ? 'Received on ' + fmtDate(e.claim.claimedAt) : 'Money received') : 'Tick once you have been paid back'}</div></div>
+    ${KINDS.map((k) => { const L = LEDGER[k]; const who = ledgerWho(e, k); const at = ledgerOf(e, k)[L.doneAt]; return `
+    <div class="extra-panel" data-panel="${k}" ${extra[k] ? '' : 'hidden'}>
+      <label class="lbl" for="fWho-${k}">${L.whoLabel}</label>
+      <input class="input" id="fWho-${k}" name="who-${k}" placeholder="${esc(L.whoPh)}" value="${esc(who)}" autocomplete="off" maxlength="60">
+      <div class="suggest" data-people="${k}">${knownPeople().map((n) => `<button type="button" class="chip ${n === who ? 'on' : ''}" data-person="${esc(n)}">${ic('user', 15)}${esc(n)}</button>`).join('')}</div>
+      <button type="button" class="toggle-row mt-12" data-done="${k}" style="width:100%;text-align:left">
+        <span class="check ${f.done[k] ? 'on' : ''}">${ic('check', 16, 3)}</span>
+        <div class="main"><div class="t">${L.doneT}</div><div class="s" data-done-hint>${f.done[k] ? (at ? `${L.doneT} on ${fmtDate(at)}` : L.doneOn) : L.doneHint}</div></div>
       </button>
-    </div>
+    </div>`; }).join('')}
 
     <div class="extra-panel" data-panel="note" ${extra.note ? '' : 'hidden'}>
       <label class="lbl" for="fNote">Note</label>
@@ -104,7 +109,8 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
     onMount(sheet) {
       const root = sheet.el;
       const q = (s) => $(s, root);
-      const inp = { title: q('[name=title]'), expected: q('[name=expected]'), actual: q('[name=actual]'), date: q('[name=date]'), due: q('[name=dueDate]'), paid: q('[name=paid]'), from: q('[name=from]'), note: q('[name=note]'), saveTitle: q('[name=saveTitle]') };
+      const inp = { title: q('[name=title]'), expected: q('[name=expected]'), actual: q('[name=actual]'), date: q('[name=date]'), due: q('[name=dueDate]'), paid: q('[name=paid]'), note: q('[name=note]'), saveTitle: q('[name=saveTitle]'),
+        who: { receivable: q('[name="who-receivable"]'), payable: q('[name="who-payable"]') } };
 
       // Keep the chosen chip in view inside its sideways-scrolling row.
       const reveal = (row) => { const on = $('.chip.on', row); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2; };
@@ -122,7 +128,7 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
           if (on && focus) setTimeout(() => inp.expected.focus(), 30);
         } else {
           q(`[data-panel="${id}"]`).hidden = !on;
-          const first = { due: inp.due, claim: inp.from, note: inp.note }[id];
+          const first = { due: inp.due, receivable: inp.who.receivable, payable: inp.who.payable, note: inp.note }[id];
           if (on && first && !first.value) setTimeout(() => first.focus(), 30);
         }
         q('[data-form-err]').textContent = '';
@@ -154,7 +160,7 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
       inp.title.addEventListener('input', refreshSuggest);
       inp.actual.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
       inp.expected.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
-      inp.from.addEventListener('input', () => { $$('[data-person]', root).forEach((b) => b.classList.toggle('on', b.dataset.person.toLowerCase() === inp.from.value.trim().toLowerCase())); });
+      for (const k of KINDS) inp.who[k].addEventListener('input', () => { $$(`[data-people="${k}"] [data-person]`, root).forEach((b) => b.classList.toggle('on', b.dataset.person.toLowerCase() === inp.who[k].value.trim().toLowerCase())); });
 
       root.addEventListener('click', (ev) => {
         const t = ev.target.closest('button');
@@ -168,12 +174,14 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
           if (t.dataset.method === '__new') openMethodEditor(null, (nm) => { q('[data-methods]').innerHTML = methodChipsHTML(nm.id); f.method = nm.id; reveal(q('[data-methods]')); });
           else selectMethod(t.dataset.method);
         } else if (t.dataset.person) {
-          inp.from.value = t.dataset.person;
-          $$('[data-person]', root).forEach((b) => b.classList.toggle('on', b === t));
-        } else if (t.hasAttribute('data-claimed')) {
-          f.claimed = !f.claimed;
-          $('.check', t).classList.toggle('on', f.claimed);
-          q('[data-claimed-hint]').textContent = f.claimed ? 'Money received' : 'Tick once you have been paid back';
+          const k = t.closest('[data-people]').dataset.people;
+          inp.who[k].value = t.dataset.person; fieldErr(inp.who[k], '');
+          $$('[data-person]', t.parentElement).forEach((b) => b.classList.toggle('on', b === t));
+        } else if (t.dataset.done) {
+          const k = t.dataset.done, L = LEDGER[k];
+          f.done[k] = !f.done[k];
+          $('.check', t).classList.toggle('on', f.done[k]);
+          $('[data-done-hint]', t).textContent = f.done[k] ? L.doneOn : L.doneHint;
         } else if (t.hasAttribute('data-save')) save();
         else if (t.hasAttribute('data-del')) {
           confirmSheet({ title: 'Delete this expense?', text: `“${esc(editing.title || catById(editing.categoryId).name)}” will be removed.`, okText: 'Delete', danger: true, icon: 'trash',
@@ -187,7 +195,7 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
         } else if (t.hasAttribute('data-dup')) {
           sheet.close();
           const { id: _i, createdAt: _c, ...rest } = editing;
-          setTimeout(() => openExpenseForm({ preset: { ...structuredClone(rest), date: todayISO(), dueDate: null, claim: { ...rest.claim, claimed: false, claimedAt: null } } }), 230);
+          setTimeout(() => openExpenseForm({ preset: { ...structuredClone(rest), date: todayISO(), dueDate: null, claim: { ...rest.claim, claimed: false, claimedAt: null }, payable: { ...rest.payable, settled: false, settledAt: null } } }), 230);
         }
       });
 
@@ -204,14 +212,22 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
         // A bill with a due date is paid only when ticked; anything else is paid once it has an amount spent.
         const paid = dueDate ? inp.paid.checked : actual0 != null;
         const actual = paid && actual0 == null ? expected : actual0;
-        const from = inp.from.value.trim();
-        if (extra.claim && !from) { fieldErr(inp.from, 'Who will pay you back?'); inp.from.focus(); return; }
+        const who = {};
+        for (const k of KINDS) {
+          who[k] = inp.who[k].value.trim();
+          if (extra[k] && !who[k]) { fieldErr(inp.who[k], LEDGER[k].whoLabel); inp.who[k].focus(); return; }
+        }
         const title = inp.title.value.trim();
-        const prevClaimed = editing?.claim?.claimed;
+        // Keep the original date something was received or paid back, unless it is newly ticked.
+        const ledger = (k) => {
+          const L = LEDGER[k], on = extra[k], done = on && f.done[k];
+          const prev = editing ? ledgerOf(editing, k) : null;
+          return { on, [L.who]: on ? who[k] : '', [L.done]: done, [L.doneAt]: done ? (prev?.[L.done] && prev[L.doneAt] ? prev[L.doneAt] : todayISO()) : null };
+        };
         const rec = {
           title, categoryId: f.cat, methodId: f.method || '', expected, actual, date: inp.date.value,
           dueDate, paid, note: extra.note ? inp.note.value.trim() : '',
-          claim: { on: extra.claim, from: extra.claim ? from : '', claimed: extra.claim && f.claimed, claimedAt: extra.claim && f.claimed ? (prevClaimed ? editing.claim.claimedAt || todayISO() : todayISO()) : null },
+          claim: ledger('receivable'), payable: ledger('payable'),
         };
         if (editing) {
           const target = S.expenses.find((x) => x.id === editing.id);
@@ -221,7 +237,7 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
         if (title && inp.saveTitle.checked && !S.titles.some((t) => t.name.toLowerCase() === title.toLowerCase())) {
           S.titles.push({ id: uid(), name: title, categoryId: f.cat, methodId: f.method || '', expected });
         }
-        if (extra.claim && from && !S.people.some((p) => p.name.toLowerCase() === from.toLowerCase())) S.people.push({ id: uid(), name: from });
+        for (const k of KINDS) if (extra[k] && !S.people.some((p) => p.name.toLowerCase() === who[k].toLowerCase())) S.people.push({ id: uid(), name: who[k] });
         commit();
         sheet.close();
         if (!editing && onExpenses && !rec.date.startsWith(ui.month)) ui.month = rec.date.slice(0, 7);
@@ -404,14 +420,14 @@ function openPersonEditor(name = null) {
     onSave(v) {
       if (!v) return false;
       if (name) {
-        S.expenses.forEach((e) => { if (e.claim?.on && (e.claim.from || '').toLowerCase() === name.toLowerCase()) e.claim.from = v; });
+        S.expenses.forEach((e) => { for (const k of ['receivable', 'payable']) if (ledgerOn(e, k) && ledgerWho(e, k).toLowerCase() === name.toLowerCase()) ledgerOf(e, k)[LEDGER[k].who] = v; });
         const p = S.people.find((x) => x.name.toLowerCase() === name.toLowerCase());
         if (p) p.name = v; else S.people.push({ id: uid(), name: v });
       } else if (!S.people.some((p) => p.name.toLowerCase() === v.toLowerCase())) S.people.push({ id: uid(), name: v });
       commit(); render(); toast(name ? 'Updated' : `Added ${v}`);
     },
     onDelete: name ? () => { S.people = S.people.filter((p) => p.name.toLowerCase() !== name.toLowerCase()); commit(); render(); toast('Removed from quick list'); } : null,
-    hint: name ? 'Renaming also updates their claims. Removing only hides them from suggestions.' : '',
+    hint: name ? 'Renaming also updates what they owe you and what you owe them. Removing only hides them from suggestions.' : '',
   });
 }
 
@@ -536,7 +552,7 @@ function openPlanMonth(ym) {
         if (!$('.check', btn).classList.contains('on')) return;
         const t = S.titles.find((x) => x.id === btn.dataset.tid); const amt = num($(`[data-amt="${t.id}"]`, s.el).value);
         if (amt == null) return;
-        S.expenses.push({ id: uid(), createdAt: Date.now() + n, title: t.name, categoryId: t.categoryId, methodId: t.methodId || '', expected: amt, actual: null, date: ym === thisMonth() ? todayISO() : monthStart(ym), dueDate: null, paid: false, note: '', claim: { on: false, from: '', claimed: false, claimedAt: null } });
+        S.expenses.push({ id: uid(), createdAt: Date.now() + n, title: t.name, categoryId: t.categoryId, methodId: t.methodId || '', expected: amt, actual: null, date: ym === thisMonth() ? todayISO() : monthStart(ym), dueDate: null, paid: false, note: '', claim: { on: false, from: '', claimed: false, claimedAt: null }, payable: { on: false, to: '', settled: false, settledAt: null } });
         n++;
       });
       commit(); s.close(); ui.month = ym; render();
@@ -564,7 +580,7 @@ function copyLastMonth(ym) {
       const dim = daysInMonth(ym);
       items.forEach(({ e, expected }, i) => {
         const day = pad(Math.min(Number(e.date.slice(8)), dim));
-        S.expenses.push({ id: uid(), createdAt: Date.now() + i, title: e.title, categoryId: e.categoryId, methodId: e.methodId, expected, actual: null, date: `${ym}-${day}`, dueDate: e.dueDate ? `${ym}-${pad(Math.min(Number(e.dueDate.slice(8)), dim))}` : null, paid: false, note: '', claim: { on: false, from: '', claimed: false, claimedAt: null } });
+        S.expenses.push({ id: uid(), createdAt: Date.now() + i, title: e.title, categoryId: e.categoryId, methodId: e.methodId, expected, actual: null, date: `${ym}-${day}`, dueDate: e.dueDate ? `${ym}-${pad(Math.min(Number(e.dueDate.slice(8)), dim))}` : null, paid: false, note: '', claim: { on: false, from: '', claimed: false, claimedAt: null }, payable: { on: false, to: '', settled: false, settledAt: null } });
       });
       commit(); render(); toast(`${items.length} items planned for ${MONTHS[Number(ym.slice(5)) - 1]}`);
     },

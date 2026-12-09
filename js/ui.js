@@ -102,9 +102,13 @@ function expenseBadges(e) {
   const out = [];
   if (e.dueDate && !e.paid) { const r = relDue(e.dueDate); out.push(`<span class="badge ${r.tone}">${ic('clock', 11, 2.6)}${esc(r.text)}</span>`); }
   else if (!e.paid) out.push(`<span class="badge brand">Planned</span>`);
-  if (e.claim?.on) out.push(e.claim.claimed
-    ? `<span class="badge mint">${ic('check', 11, 3)}Claimed</span>`
-    : `<span class="badge warn">${ic('handCoins', 11, 2.4)}Claim${e.claim.from ? ': ' + esc(e.claim.from) : ''}</span>`);
+  for (const kind of ['receivable', 'payable']) {
+    if (!ledgerOn(e, kind)) continue;
+    const L = LEDGER[kind];
+    out.push(ledgerDone(e, kind)
+      ? `<span class="badge">${ic('check', 11, 3)}${L.doneBadge}</span>`
+      : `<span class="badge ${L.tone}">${ic(L.icon, 11, 2.6)}${esc(L.badge(ledgerWho(e, kind)))}</span>`);
+  }
   return out.join('');
 }
 

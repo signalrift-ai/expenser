@@ -1,4 +1,4 @@
-/* Expenser — secondary pages: More, Budget, Claims, Due dates, Goals, lists, settings */
+/* Expenser — secondary pages: More, Budget, Receivables, Payables, Due dates, Goals, lists, settings */
 'use strict';
 
 function subbar(title, action = '') {
@@ -11,7 +11,8 @@ const addBtn = (act, label = 'Add') => `<button type="button" class="icon-btn" d
 
 /* ======================= MORE ======================= */
 function renderMore() {
-  const claims = pendingClaims();
+  const recv = ledgerPending('receivable');
+  const pay = ledgerPending('payable');
   const due = dues();
   const goals = S.goals;
   const ym = thisMonth();
@@ -31,9 +32,10 @@ function renderMore() {
 
     <div class="quick-grid mt-16">
       <a class="quick" href="#/budget">${bubble('target', 'var(--brand)', 'sm', 18)}<div><div class="t">Budget &amp; income</div><div class="s num">${budget ? `${Math.round((spent / budget) * 100)}% used` : 'Not set'}</div></div></a>
-      <a class="quick" href="#/claims">${bubble('handCoins', 'var(--mint)', 'sm', 18)}<div><div class="t">Claims</div><div class="s num">${claims.length ? `${money(sum(claims, claimAmt))} pending` : 'All settled'}</div></div></a>
       <a class="quick" href="#/dues">${bubble('clock', 'var(--warn)', 'sm', 18)}<div><div class="t">Due dates</div><div class="s">${due.length ? `${due.length} unpaid` : 'Nothing due'}</div></div></a>
-      <a class="quick" href="#/goals">${bubble('coins', '#0EA5E9', 'sm', 18)}<div><div class="t">Savings goals</div><div class="s">${goals.length ? `${goals.length} active` : 'Start one'}</div></div></a>
+      <a class="quick" href="#/receivables">${bubble(LEDGER.receivable.icon, LEDGER.receivable.color, 'sm', 18)}<div><div class="t">Receivables</div><div class="s num">${recv.length ? `${money(sum(recv, claimAmt))} owed to you` : 'All received'}</div></div></a>
+      <a class="quick" href="#/payables">${bubble(LEDGER.payable.icon, LEDGER.payable.color, 'sm', 18)}<div><div class="t">Payables</div><div class="s num">${pay.length ? `${money(sum(pay, claimAmt))} you owe` : 'All paid back'}</div></div></a>
+      <a class="quick wide" href="#/goals">${bubble('coins', '#0EA5E9', 'sm', 18)}<div><div class="t">Savings goals</div><div class="s">${goals.length ? `${goals.length} active` : 'Start one'}</div></div></a>
     </div>
 
     <div class="group-label">Your lists</div>
@@ -41,7 +43,7 @@ function renderMore() {
       ${navRow('categories', 'grid', '#F97316', 'Categories', S.categories.length)}
       ${navRow('methods', 'card', '#4F46E5', 'Payment methods', S.methods.length)}
       ${navRow('titles', 'type', '#16A34A', 'Saved expense titles', S.titles.length)}
-      ${navRow('people', 'users', '#DB2777', 'People you claim from', knownPeople().length)}
+      ${navRow('people', 'users', '#DB2777', 'People', knownPeople().length)}
     </div>
 
     <div class="group-label">Preferences</div>
@@ -124,45 +126,48 @@ function renderBudget() {
   </div>`;
 }
 
-/* ======================= CLAIMS ======================= */
-function renderClaims() {
-  const all = S.expenses.filter((e) => e.claim?.on);
-  const pending = all.filter((e) => !e.claim.claimed);
-  const claimed = all.filter((e) => e.claim.claimed);
-  const list = ui.claimsTab === 'pending' ? pending : ui.claimsTab === 'claimed' ? claimed : all;
+/* ======================= RECEIVABLES & PAYABLES ======================= */
+function renderLedger(kind) {
+  const L = LEDGER[kind];
+  const all = ledgerItems(kind);
+  const pending = all.filter((e) => !ledgerDone(e, kind));
+  const done = all.filter((e) => ledgerDone(e, kind));
+  const tab = ui.ledgerTab[kind];
+  const list = tab === 'pending' ? pending : tab === 'done' ? done : all;
   const groups = new Map();
-  for (const e of sortByDateDesc(list)) { const k = (e.claim.from || 'Not specified').trim(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+  for (const e of sortByDateDesc(list)) { const k = ledgerWho(e, kind) || 'Not specified'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
   const colors = ['#4F46E5', '#DB2777', '#0D9488', '#F97316', '#2563EB', '#8B5CF6', '#16A34A', '#B45309'];
   const colorFor = (name) => colors[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % colors.length];
+  const people = new Set(pending.map((e) => ledgerWho(e, kind) || '?')).size;
 
   return `<div class="screen">
-    ${subbar('Claims')}
-    <section class="hero" style="padding-bottom:20px">
+    ${subbar(L.title)}
+    <section class="hero ${kind === 'payable' ? 'hero-owe' : ''}" style="padding-bottom:20px">
       <span class="hero-coin"></span>
-      <div class="hero-label">Waiting to be claimed</div>
+      <div class="hero-label">${L.heroLabel}</div>
       <div class="hero-amount num" style="margin-bottom:6px"><span class="cur">${esc(cur())}</span>${money(sum(pending, claimAmt), { sym: false })}</div>
-      <div class="hero-meta" style="margin-top:0"><span>${pending.length} item${pending.length === 1 ? '' : 's'} from ${new Set(pending.map((e) => e.claim.from || '?')).size} ${new Set(pending.map((e) => e.claim.from || '?')).size === 1 ? 'person' : 'people'}</span><span>Claimed <b class="num">${money(sum(claimed, claimAmt))}</b></span></div>
+      <div class="hero-meta" style="margin-top:0"><span>${pending.length} item${pending.length === 1 ? '' : 's'} · ${people} ${people === 1 ? 'person' : 'people'}</span><span>${L.doneTab} <b class="num">${money(sum(done, claimAmt))}</b></span></div>
     </section>
     <div class="seg mt-16">
-      <button type="button" class="${ui.claimsTab === 'pending' ? 'on' : ''}" data-act="claims-tab" data-t="pending">Pending · ${pending.length}</button>
-      <button type="button" class="${ui.claimsTab === 'claimed' ? 'on' : ''}" data-act="claims-tab" data-t="claimed">Claimed · ${claimed.length}</button>
-      <button type="button" class="${ui.claimsTab === 'all' ? 'on' : ''}" data-act="claims-tab" data-t="all">All</button>
+      <button type="button" class="${tab === 'pending' ? 'on' : ''}" data-act="ledger-tab" data-k="${kind}" data-t="pending">${L.pendingTab} · ${pending.length}</button>
+      <button type="button" class="${tab === 'done' ? 'on' : ''}" data-act="ledger-tab" data-k="${kind}" data-t="done">${L.doneTab} · ${done.length}</button>
+      <button type="button" class="${tab === 'all' ? 'on' : ''}" data-act="ledger-tab" data-k="${kind}" data-t="all">All</button>
     </div>
-    ${!list.length ? `<div class="card mt-16">${emptyBlock({ title: ui.claimsTab === 'pending' ? 'Nothing to claim' : 'No claims here', text: 'When you pay for something someone else owes you for, switch on “Claim this amount” in the expense and pick who owes you.' })}</div>` : ''}
+    ${!list.length ? `<div class="card mt-16">${emptyBlock({ title: tab === 'pending' ? L.emptyTitle : 'Nothing here yet', text: L.emptyText })}</div>` : ''}
     ${[...groups.entries()].map(([who, items]) => {
-      const open = items.filter((e) => !e.claim.claimed);
+      const open = items.filter((e) => !ledgerDone(e, kind));
       return `<section class="list mt-16">
         <div class="person-head">
           <span class="avatar" style="--c:${colorFor(who)}">${esc(who.slice(0, 1).toUpperCase())}</span>
-          <div class="row-main"><div class="row-title">${esc(who)}</div><div class="row-sub num">${open.length ? `${money(sum(open, claimAmt))} pending` : 'All claimed'} · ${items.length} item${items.length === 1 ? '' : 's'}</div></div>
-          ${open.length > 1 ? `<button type="button" class="btn sm secondary" data-act="claim-all" data-who="${esc(who)}">Mark all</button>` : ''}
+          <div class="row-main"><div class="row-title">${esc(who)}</div><div class="row-sub num">${open.length ? `${money(sum(open, claimAmt))} open` : `All ${L.doneTab.toLowerCase()}`} · ${items.length} item${items.length === 1 ? '' : 's'}</div></div>
+          ${open.length > 1 ? `<button type="button" class="btn sm secondary" data-act="settle-all" data-k="${kind}" data-who="${esc(who)}">Mark all</button>` : ''}
         </div>
-        ${items.map((e) => { const c = catById(e.categoryId); return `
+        ${items.map((e) => { const c = catById(e.categoryId); const isDone = ledgerDone(e, kind); const at = ledgerOf(e, kind)[L.doneAt]; return `
           <div class="row">
-            <button type="button" class="check-hit" data-act="toggle-claimed" data-id="${e.id}" aria-label="${e.claim.claimed ? 'Mark as not claimed' : 'Mark as claimed'}" aria-pressed="${e.claim.claimed}"><span class="check ${e.claim.claimed ? 'on' : ''}">${ic('check', 16, 3)}</span></button>
+            <button type="button" class="check-hit" data-act="toggle-settled" data-k="${kind}" data-id="${e.id}" aria-label="${isDone ? `Mark as not ${L.doneT.toLowerCase()}` : `Mark as ${L.doneT.toLowerCase()}`}" aria-pressed="${isDone}"><span class="check ${isDone ? 'on' : ''}">${ic('check', 16, 3)}</span></button>
             <button type="button" class="row-main" style="text-align:left" data-act="edit-expense" data-id="${e.id}">
-              <div class="row-title" style="${e.claim.claimed ? 'text-decoration:line-through;color:var(--text-3)' : ''}">${esc(e.title || c.name)}</div>
-              <div class="row-sub">${fmtDate(e.date)}<i class="sep-dot"></i>${esc(c.name)}${e.claim.claimed && e.claim.claimedAt ? `<span class="badge mint">${ic('check', 11, 3)}${fmtDate(e.claim.claimedAt, { year: false })}</span>` : ''}</div>
+              <div class="row-title" style="${isDone ? 'text-decoration:line-through;color:var(--text-3)' : ''}">${esc(e.title || c.name)}</div>
+              <div class="row-sub">${fmtDate(e.date)}<i class="sep-dot"></i>${esc(c.name)}${isDone && at ? `<span class="badge">${ic('check', 11, 3)}${fmtDate(at, { year: false })}</span>` : ''}</div>
             </button>
             <div class="row-end"><div class="row-amt num">${money(claimAmt(e))}</div></div>
           </div>`; }).join('')}
@@ -280,10 +285,13 @@ function renderPeople() {
   const names = knownPeople();
   return `<div class="screen">
     ${subbar('People', addBtn('add-person', 'Add person'))}
-    <p class="hint" style="margin:0 2px 12px">People or companies you claim money back from.</p>
-    <div class="list">${names.map((n) => { const items = S.expenses.filter((e) => e.claim?.on && (e.claim.from || '').toLowerCase() === n.toLowerCase()); const open = items.filter((e) => !e.claim.claimed);
+    <p class="hint" style="margin:0 2px 12px">People or companies who owe you, or whom you owe.</p>
+    <div class="list">${names.map((n) => {
+      const openFor = (kind) => ledgerPending(kind).filter((e) => ledgerWho(e, kind).toLowerCase() === n.toLowerCase());
+      const owesYou = sum(openFor('receivable'), claimAmt), youOwe = sum(openFor('payable'), claimAmt);
+      const sub = [owesYou ? `Owes you ${money(owesYou)}` : '', youOwe ? `You owe ${money(youOwe)}` : ''].filter(Boolean).join(' · ') || 'All settled';
       return `<button type="button" class="row" data-act="edit-person" data-name="${esc(n)}"><span class="avatar" style="--c:var(--brand)">${esc(n.slice(0, 1).toUpperCase())}</span>
-        <div class="row-main"><div class="row-title">${esc(n)}</div><div class="row-sub num">${open.length ? `${money(sum(open, claimAmt))} pending` : `${items.length} claims`}</div></div><span class="chev">${ic('right', 18)}</span></button>`; }).join('') || '<div class="empty"><p>No one yet. Add people here or while noting an expense.</p></div>'}</div>
+        <div class="row-main"><div class="row-title">${esc(n)}</div><div class="row-sub num">${sub}</div></div><span class="chev">${ic('right', 18)}</span></button>`; }).join('') || '<div class="empty"><p>No one yet. Add people here or while noting an expense.</p></div>'}</div>
     <button type="button" class="dashed mt-16" data-act="add-person">${ic('plus', 18, 2.4)}Add person</button>
   </div>`;
 }
@@ -299,7 +307,7 @@ function renderOnboarding() {
       ${f('table', 'var(--brand)', 'Expected vs actual', 'Plan each month, then note what you really spent')}
       ${f('pie', '#F97316', 'Category insights', 'Totals and percentages for any date range')}
       ${f('clock', 'var(--warn)', 'Due dates &amp; budgets', 'Never miss a bill, stay inside your limits')}
-      ${f('handCoins', 'var(--mint)', 'Claims', 'Track money others owe you, tick when received')}
+      ${f(LEDGER.receivable.icon, LEDGER.receivable.color, 'Receivables &amp; payables', 'Track who owes you and whom you owe')}
     </div>
     <label class="field"><span class="lbl">Your name <span class="opt">optional</span></span><input class="input" id="obName" placeholder="Your first name" autocomplete="given-name"></label>
     <div class="spacer"></div>

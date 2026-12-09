@@ -2,7 +2,7 @@
 'use strict';
 
 const STORE_KEY = 'expenser.data.v1';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 /* ---------- small utils ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -131,6 +131,7 @@ function normalize(d) {
     title: '', categoryId: 'other', methodId: '', expected: null, actual: null, dueDate: null, paid: true, note: '',
     ...e,
     claim: { on: false, from: '', claimed: false, claimedAt: null, ...(e.claim || {}) },
+    payable: { on: false, to: '', settled: false, settledAt: null, ...(e.payable || {}) },
   }));
   return out;
 }
@@ -217,7 +218,39 @@ function byMethod(list) {
 function dues() {
   return S.expenses.filter((e) => e.dueDate && !e.paid).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
-function pendingClaims() { return S.expenses.filter((e) => e.claim?.on && !e.claim.claimed); }
+/* ---------- receivables & payables ----------
+   Both hang off an expense. A receivable is one you paid that someone owes you back
+   (stored as `claim`, its original name, so old data and backups keep working).
+   A payable is one someone else covered, or you bought on credit, that you still owe. */
+const LEDGER = {
+  receivable: {
+    field: 'claim', who: 'from', done: 'claimed', doneAt: 'claimedAt', route: 'receivables',
+    title: 'Receivables', chip: 'Receivable', icon: 'arrowIn', color: 'var(--mint)', tone: 'mint',
+    heroLabel: 'Owed to you', pendingTab: 'To receive', doneTab: 'Received', todo: 'Owed to you',
+    whoLabel: 'Who owes you?', whoPh: 'Person or company, e.g. Office',
+    doneT: 'Received', doneHint: 'Tick once you have the money back', doneOn: 'Money received',
+    badge: (who) => `${who || 'Someone'} owes you`, doneBadge: 'Received',
+    toast: (amt, who) => `Received ${amt} from ${who}`, allToast: (n) => `${n} items received`,
+    emptyTitle: 'Nothing to receive', emptyText: 'When you pay for something someone owes you back, open “Add more” on the expense and pick Receivable.',
+  },
+  payable: {
+    field: 'payable', who: 'to', done: 'settled', doneAt: 'settledAt', route: 'payables',
+    title: 'Payables', chip: 'Payable', icon: 'arrowOut', color: '#F97316', tone: 'warn',
+    heroLabel: 'You owe', pendingTab: 'To pay', doneTab: 'Paid back', todo: 'You owe',
+    whoLabel: 'Who do you owe?', whoPh: 'Person or shop, e.g. Hamza',
+    doneT: 'Paid back', doneHint: 'Tick once you have paid them', doneOn: 'Paid back',
+    badge: (who) => `You owe ${who || 'someone'}`, doneBadge: 'Paid back',
+    toast: (amt, who) => `Paid back ${amt} to ${who}`, allToast: (n) => `${n} items paid back`,
+    emptyTitle: 'Nothing to pay back', emptyText: 'When someone pays for you, or you buy on credit, open “Add more” on the expense and pick Payable.',
+  },
+};
+const ledgerOf = (e, kind) => e[LEDGER[kind].field];
+const ledgerOn = (e, kind) => !!ledgerOf(e, kind)?.on;
+const ledgerWho = (e, kind) => (ledgerOf(e, kind)?.[LEDGER[kind].who] || '').trim();
+const ledgerDone = (e, kind) => !!ledgerOf(e, kind)?.[LEDGER[kind].done];
+const ledgerItems = (kind) => S.expenses.filter((e) => ledgerOn(e, kind));
+const ledgerPending = (kind) => ledgerItems(kind).filter((e) => !ledgerDone(e, kind));
+const pendingClaims = () => ledgerPending('receivable');
 function knownTitles() {
   const seen = new Map();
   for (const t of S.titles) seen.set(t.name.toLowerCase(), { name: t.name, saved: true, t });
@@ -230,7 +263,10 @@ function knownTitles() {
 function knownPeople() {
   const set = new Map();
   for (const p of S.people) set.set(p.name.toLowerCase(), p.name);
-  for (const e of S.expenses) if (e.claim?.on && e.claim.from) { const k = e.claim.from.trim().toLowerCase(); if (k && !set.has(k)) set.set(k, e.claim.from.trim()); }
+  for (const e of S.expenses) for (const kind of ['receivable', 'payable']) {
+    const n = ledgerOn(e, kind) && ledgerWho(e, kind); if (!n) continue;
+    const k = n.toLowerCase(); if (!set.has(k)) set.set(k, n);
+  }
   return [...set.values()];
 }
 
@@ -272,6 +308,7 @@ function buildSampleData() {
     st.expenses.push({
       id: uid() + Math.floor(rnd() * 1e6).toString(36), createdAt: t++, note: '', dueDate: null, paid: true, expected: null, methodId: '',
       ...e, claim: { on: false, from: '', claimed: false, claimedAt: null, ...(e.claim || {}) },
+      payable: { on: false, to: '', settled: false, settledAt: null, ...(e.payable || {}) },
     });
   };
 
@@ -303,9 +340,13 @@ function buildSampleData() {
     const frN = 1 + Math.floor(rnd() * 3);
     for (let i = 0; i < frN; i++) {
       const split = rnd() < 0.35; const v = r(2500, 9000);
-      add({ title: pick(['Coffee with friends', 'Dinner with friends', 'Burger night']), categoryId: 'eat-friends', methodId: pick(['cash', 'credit', 'debit']), date: day(), actual: v,
-        claim: split ? { on: true, from: pick(['Hamza', 'Sara']), claimed: ym < nowYM && rnd() < 0.8 } : undefined });
+      const covered = !split && rnd() < 0.3;
+      add({ title: pick(['Coffee with friends', 'Dinner with friends', 'Burger night']), categoryId: 'eat-friends', methodId: covered ? '' : pick(['cash', 'credit', 'debit']), date: day(), actual: v,
+        claim: split ? { on: true, from: pick(['Hamza', 'Sara']), claimed: ym < nowYM && rnd() < 0.8 } : undefined,
+        payable: covered ? { on: true, to: pick(['Hamza', 'Sara']), settled: ym < nowYM && rnd() < 0.85 } : undefined });
     }
+    if (rnd() < 0.5 || isNow) add({ title: 'Groceries on credit', categoryId: 'grocery', methodId: '', date: day(), actual: r(2000, 6000), note: 'Corner shop tab',
+      payable: { on: true, to: 'Ali General Store', settled: ym < nowYM } });
     const faN = 1 + Math.floor(rnd() * 2);
     for (let i = 0; i < faN; i++) add({ title: pick(['Family Dinner', 'Weekend Lunch', 'Ice cream outing']), categoryId: 'eat-family', methodId: pick(['credit', 'debit']), date: day(), expected: i === 0 ? 9000 : null, actual: r(4000, 15000) });
     // Clothing

@@ -7,7 +7,8 @@ const ROUTES = {
   insights: { render: renderInsights, tab: 'insights' },
   more: { render: renderMore, tab: 'more' },
   budget: { render: renderBudget, tab: 'more', parent: 'more' },
-  claims: { render: renderClaims, tab: 'more', parent: 'more' },
+  receivables: { render: () => renderLedger('receivable'), tab: 'more', parent: 'more' },
+  payables: { render: () => renderLedger('payable'), tab: 'more', parent: 'more' },
   dues: { render: renderDues, tab: 'more', parent: 'more' },
   goals: { render: renderGoals, tab: 'more', parent: 'more' },
   categories: { render: renderCategories, tab: 'more', parent: 'more' },
@@ -20,7 +21,8 @@ const tabbar = $('#tabbar');
 let lastRoute = null;
 const navStack = [];
 
-const routeName = () => { const r = (location.hash || '').replace(/^#\/?/, '').split('?')[0]; return ROUTES[r] ? r : 'home'; };
+const ROUTE_ALIASES = { claims: 'receivables' }; // old links and home-screen shortcuts
+const routeName = () => { let r = (location.hash || '').replace(/^#\/?/, '').split('?')[0]; r = ROUTE_ALIASES[r] || r; return ROUTES[r] ? r : 'home'; };
 
 function renderTabbar(active) {
   const tab = (id, icon, label) => `<a class="tab ${active === id ? 'on' : ''}" href="#/${id}" ${active === id ? 'aria-current="page"' : ''}>${ic(icon, 23, active === id ? 2.3 : 2)}<span>${label}</span></a>`;
@@ -84,11 +86,11 @@ function download(filename, text, type) {
 }
 function toCSV(list) {
   const q = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const head = ['Date', 'Title', 'Category', 'Paid with', 'Expected', 'Actual', 'Difference', 'Due date', 'Paid', 'Claim from', 'Claimed', 'Claimed on', 'Note'];
+  const head = ['Date', 'Title', 'Category', 'Paid with', 'Expected', 'Actual', 'Difference', 'Due date', 'Paid', 'Receivable from', 'Received', 'Received on', 'Payable to', 'Paid back', 'Paid back on', 'Note'];
   const rows = [...list].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [
     e.date, e.title, catById(e.categoryId).name, methodById(e.methodId)?.name || '', e.expected ?? '', e.actual ?? '',
     e.expected != null && e.actual != null ? e.expected - e.actual : '', e.dueDate || '', e.paid ? 'Yes' : 'No',
-    e.claim?.on ? e.claim.from : '', e.claim?.on ? (e.claim.claimed ? 'Yes' : 'No') : '', e.claim?.claimedAt || '', e.note || '',
+    ...['receivable', 'payable'].flatMap((k) => ledgerOn(e, k) ? [ledgerWho(e, k), ledgerDone(e, k) ? 'Yes' : 'No', ledgerOf(e, k)[LEDGER[k].doneAt] || ''] : ['', '', '']), e.note || '',
   ]);
   return '﻿' + [head, ...rows].map((r) => r.map(q).join(',')).join('\r\n');
 }
@@ -148,20 +150,23 @@ const ACTIONS = {
     else ui.range.cats = ui.range.cats.includes(id) ? ui.range.cats.filter((x) => x !== id) : [...ui.range.cats, id];
     render();
   },
-  'claims-tab'(el) { ui.claimsTab = el.dataset.t; render(); },
+  'ledger-tab'(el) { ui.ledgerTab[el.dataset.k] = el.dataset.t; render(); },
   'dues-tab'(el) { ui.duesTab = el.dataset.t; render(); },
-  'toggle-claimed'(el) {
-    const e = S.expenses.find((x) => x.id === el.dataset.id); if (!e) return;
-    e.claim.claimed = !e.claim.claimed; e.claim.claimedAt = e.claim.claimed ? todayISO() : null;
+  'toggle-settled'(el) {
+    const kind = el.dataset.k, L = LEDGER[kind];
+    const e = S.expenses.find((x) => x.id === el.dataset.id); if (!e || !ledgerOn(e, kind)) return;
+    const x = ledgerOf(e, kind);
+    x[L.done] = !x[L.done]; x[L.doneAt] = x[L.done] ? todayISO() : null;
     commit(); render();
-    if (e.claim.claimed) toast(`Claimed ${money(claimAmt(e))} from ${e.claim.from || 'them'}`, { action: 'Undo', onAction() { e.claim.claimed = false; e.claim.claimedAt = null; commit(); render(); } });
+    if (x[L.done]) toast(L.toast(money(claimAmt(e)), ledgerWho(e, kind) || 'them'), { action: 'Undo', onAction() { x[L.done] = false; x[L.doneAt] = null; commit(); render(); } });
   },
-  'claim-all'(el) {
-    const who = el.dataset.who.toLowerCase();
-    const items = S.expenses.filter((e) => e.claim?.on && !e.claim.claimed && (e.claim.from || 'Not specified').trim().toLowerCase() === who);
-    items.forEach((e) => { e.claim.claimed = true; e.claim.claimedAt = todayISO(); });
+  'settle-all'(el) {
+    const kind = el.dataset.k, L = LEDGER[kind];
+    const who = el.dataset.who.trim().toLowerCase();
+    const items = ledgerPending(kind).filter((e) => (ledgerWho(e, kind) || 'Not specified').toLowerCase() === who);
+    items.forEach((e) => { const x = ledgerOf(e, kind); x[L.done] = true; x[L.doneAt] = todayISO(); });
     commit(); render();
-    toast(`${items.length} items claimed`, { action: 'Undo', onAction() { items.forEach((e) => { e.claim.claimed = false; e.claim.claimedAt = null; }); commit(); render(); } });
+    toast(L.allToast(items.length), { action: 'Undo', onAction() { items.forEach((e) => { const x = ledgerOf(e, kind); x[L.done] = false; x[L.doneAt] = null; }); commit(); render(); } });
   },
   'add-income': () => openIncomeEditor(null),
   'edit-income': (el) => openIncomeEditor(el.dataset.id),
@@ -217,7 +222,7 @@ const ACTIONS = {
     else doIt();
   },
   'erase-all'() {
-    confirmSheet({ title: 'Erase everything?', text: 'All expenses, budgets, claims, goals and lists on this device will be deleted. This cannot be undone.', okText: 'Erase all', danger: true, icon: 'trash',
+    confirmSheet({ title: 'Erase everything?', text: 'All expenses, budgets, receivables, payables, goals and lists on this device will be deleted. This cannot be undone.', okText: 'Erase all', danger: true, icon: 'trash',
       onOk() { const theme = S.settings.theme; S = freshState(); S.settings.theme = theme; commit(); go('home'); render(); toast('All data erased', { icon: 'trash' }); } });
   },
   'ob-start'() {
