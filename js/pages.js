@@ -61,7 +61,7 @@ function renderMore() {
 
     <div class="group-label">Your data</div>
     <div class="list">
-      ${actRow('export-json', 'download', '#2563EB', 'Back up data', 'Save a .json file you can restore later')}
+      ${actRow('export-json', 'download', '#2563EB', 'Back up data', backupLog.saved ? `Last backup: ${fmtDate(backupLog.saved)}` : 'Save a .json file you can restore later')}
       ${actRow('import-json', 'upload', '#2563EB', 'Restore from backup')}
       ${actRow('export-csv', 'sheet', '#16A34A', 'Export expenses &amp; loans (CSV)', 'Opens in Excel or Google Sheets')}
       ${actRow('load-sample', 'sparkles', '#D946EF', 'Load sample data', 'Replaces your data with a demo')}

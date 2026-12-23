@@ -1,8 +1,8 @@
 /* Expenser service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'expenser-v1.5.0';
+const VERSION = 'expenser-v1.6.0';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
-  './js/icons.js', './js/core.js', './js/ui.js', './js/screens.js', './js/pages.js', './js/forms.js', './js/promo.js', './js/barakah.js', './js/suggest.js',
+  './js/icons.js', './js/core.js', './js/ui.js', './js/screens.js', './js/pages.js', './js/forms.js', './js/promo.js', './js/barakah.js', './js/suggest.js', './js/backup.js',
   './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './img/wonderworks-logo.png',
 ];
 

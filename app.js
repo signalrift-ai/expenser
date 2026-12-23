@@ -72,19 +72,21 @@ function applyTheme() {
 darkMQ.addEventListener?.('change', applyTheme);
 
 /* ---------- files ---------- */
-function download(filename, text, type) {
+// Resolves to false only when the person cancels the phone's share sheet.
+async function download(filename, text, type) {
   const blob = new Blob([text], { type });
   try {
     const file = new File([blob], filename, { type });
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      navigator.share({ files: [file], title: filename }).catch(() => {});
-      return;
+      await navigator.share({ files: [file], title: filename });
+      return true;
     }
-  } catch (_) { /* fall through to a normal download */ }
+  } catch (err) { if (err?.name === 'AbortError') return false; /* otherwise fall through to a normal download */ }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
 }
 // Expenses first; loans follow under their own heading, since they have different columns.
 function toCSV(list, loans = []) {
@@ -234,10 +236,7 @@ const ACTIONS = {
       onPick(id) { S.settings.theme = id; commit(); applyTheme(); render(); },
     });
   },
-  'export-json'() {
-    download(`expenser-backup-${todayISO()}.json`, JSON.stringify({ app: 'Expenser', exportedAt: new Date().toISOString(), ...S }, null, 2), 'application/json');
-    toast('Backup saved', { icon: 'download' });
-  },
+  'export-json'() { backUpData(); },
   'import-json'() { $('#importFile').value = ''; $('#importFile').click(); },
   'export-csv'() { download(`expenser-all-${todayISO()}.csv`, toCSV(S.expenses, S.loans),'text/csv;charset=utf-8'); toast('CSV exported', { icon: 'download' }); },
   'load-sample'() {
@@ -324,7 +323,7 @@ applyTheme();
 if (!location.hash) history.replaceState(null, '', '#/home');
 navStack.push(routeName());
 render();
-promoOnLaunch();
+launchSheets();
 /* ---------- updates ----------
    Phones often resume the installed app instead of reloading it, so check for a new
    version whenever it comes back on screen, then reload at a moment that loses nothing:

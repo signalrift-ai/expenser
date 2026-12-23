@@ -118,6 +118,6 @@ document.addEventListener('visibilitychange', () => {
   if (promoState.hiddenAt && Date.now() - promoState.hiddenAt >= PROMO.relaunchAfterMs) {
     promoState.hiddenAt = 0;
     promoState.goalShown = false;
-    promoOnLaunch();
-  }
+    launchSheets();
+  } else launchSheets({ promo: false }); // a short break can still cross midnight
 });

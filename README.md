@@ -35,6 +35,7 @@ A mobile expense tracker and budget manager. It runs in the phone's browser and 
 - **Savings goals** with progress rings and the amount to save per month to reach each goal.
 
 **Data**
+- **Daily backup reminder**: a popup the first time the app is opened each day, with a **Back up now** button. It is skipped if there is nothing to back up yet or a backup was already made that day. More → Back up data shows the date of the last backup.
 - Back up to a `.json` file and restore from it. Export to CSV for Excel or Google Sheets.
 - Light and dark mode. The currency is configurable (Rs by default).
 
@@ -80,6 +81,7 @@ js/forms.js             Expense form and all editors
 js/promo.js             Wonder Works sponsor messages
 js/barakah.js           Barakah in Rizq page
 js/suggest.js           Suggestions box
+js/backup.js            Backups and the daily reminder
 sw.js                   Offline support
 manifest.webmanifest    Install settings
 icons/                  App icons (SVG + PNG)
