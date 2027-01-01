@@ -497,9 +497,26 @@ input[type="date"].input { min-width: 0; max-width: 100%; padding-right: 10px; f
 .check-hit { width: 44px; height: 44px; display: grid; place-items: center; margin: -7px; flex: none; }
 
 .suggest { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-/* one sideways-scrolling line of chips inside sheets, so long lists don't push the form down */
-.sheet .chips.scroll { position: relative; margin-left: -20px; margin-right: -20px; padding: 2px 20px 4px; scroll-padding-inline: 20px; }
-.sheet .suggest.chips.scroll { margin-top: 10px; }
+/* drop-down field: a button that looks like an input, with its list underneath */
+.dd-btn { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 14px; }
+.dd-btn > span:not(.bubble) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-btn .ph { color: var(--text-3); font-weight: 500; }
+.dd-btn > .ic { color: var(--text-3); flex: none; transition: transform .18s; }
+.dd-btn[aria-expanded="true"] { border-color: var(--brand); }
+.dd-btn[aria-expanded="true"] > .ic { transform: rotate(180deg); }
+.dd-list { margin-top: 6px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; animation: fadeDown .18s var(--ease-out); }
+.dd-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 3px 14px; text-align: left; font-size: 15px; font-weight: 650; }
+.dd-opt + .dd-opt { border-top: 1px solid var(--border); }
+.dd-opt > span:not(.bubble) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dd-opt > .ic { color: var(--brand-text); flex: none; }
+.dd-opt.on { background: var(--brand-soft); }
+.dd-opt.add { color: var(--brand-text); font-weight: 750; }
+.more-opts { margin-bottom: 16px; }
+.more-opts summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; font-size: 14px; font-weight: 700; color: var(--brand-text); cursor: pointer; }
+.more-opts summary::-webkit-details-marker { display: none; }
+.more-opts summary .ic { transition: transform .18s; }
+.more-opts[open] summary .ic { transform: rotate(180deg); }
+.more-opts .chips { margin-top: 6px; }
 .chip.extra:not(.on) { color: var(--text-2); }
 .extra-panel { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 16px; animation: fadeDown .22s var(--ease-out); }
 [data-theme="dark"] .extra-panel { background: var(--surface-3); }

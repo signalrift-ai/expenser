@@ -2,7 +2,7 @@
 'use strict';
 
 const STORE_KEY = 'expenser.data.v1';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 
 /* ---------- small utils ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -236,7 +236,7 @@ const LEDGER = {
     doneT: 'Received', doneHint: 'Tick once you have the money back', doneOn: 'Money received',
     badge: (who) => `${who || 'Someone'} owes you`, doneBadge: 'Received',
     toast: (amt, who) => `Received ${amt} from ${who}`, allToast: (n) => `${n} items received`,
-    emptyTitle: 'Nothing to receive', emptyText: 'When you pay for something someone owes you back, open “Add more” on the expense and pick Receivable. For money you lent, tap Add money you lent.',
+    emptyTitle: 'Nothing to receive', emptyText: 'When you pay for something someone owes you back, save the expense, tap it to open it, then pick Receivable under “More options”. For money you lent, tap Add money you lent.',
     loanTitle: 'Money lent', loanAdd: 'Add money you lent', loanWho: 'Who did you lend to?', loanToast: (amt, who) => `Lent ${amt} to ${who}`,
     repaidLabel: 'Paid back to you'
   },
@@ -248,7 +248,7 @@ const LEDGER = {
     doneT: 'Paid back', doneHint: 'Tick once you have paid them', doneOn: 'Paid back',
     badge: (who) => `You owe ${who || 'someone'}`, doneBadge: 'Paid back',
     toast: (amt, who) => `Paid back ${amt} to ${who}`, allToast: (n) => `${n} items paid back`,
-    emptyTitle: 'Nothing to pay back', emptyText: 'When someone pays for you, or you buy on credit, open “Add more” on the expense and pick Payable. For money you borrowed, tap Add money you borrowed.',
+    emptyTitle: 'Nothing to pay back', emptyText: 'When someone pays for you, or you buy on credit, save the expense, tap it to open it, then pick Payable under “More options”. For money you borrowed, tap Add money you borrowed.',
     loanTitle: 'Money borrowed', loanAdd: 'Add money you borrowed', loanWho: 'Who did you borrow from?', loanToast: (amt, who) => `Borrowed ${amt} from ${who}`,
     repaidLabel: 'You have paid back'
   },
@@ -278,15 +278,6 @@ function owedWith(kind, name) {
   const n = name.trim().toLowerCase();
   return sum(ledgerPending(kind).filter((e) => ledgerWho(e, kind).toLowerCase() === n), claimAmt)
     + sum(openLoans(kind).filter((l) => l.who.trim().toLowerCase() === n), loanLeft);
-}
-function knownTitles() {
-  const seen = new Map();
-  for (const t of S.titles) seen.set(t.name.toLowerCase(), { name: t.name, saved: true, t });
-  for (const e of sortByDateDesc(S.expenses)) {
-    const k = (e.title || '').trim().toLowerCase();
-    if (k && !seen.has(k)) seen.set(k, { name: e.title.trim(), saved: false, e });
-  }
-  return [...seen.values()];
 }
 function knownPeople() {
   const set = new Map();

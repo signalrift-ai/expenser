@@ -248,7 +248,7 @@ function renderDues() {
     </div>
     ${ui.duesTab === 'open'
       ? (open.length ? block('Overdue', overdue, 'neg') + block('Due in the next 7 days', week) + block('Later', later)
-        : `<div class="card mt-16">${emptyBlock({ title: 'All bills are paid', text: 'Add a due date to any expense and it will show up here until you mark it paid.', actions: `<button class="btn primary" type="button" data-act="new-bill">${ic('plus', 18, 2.6)}Add a bill</button>` })}</div>`)
+        : `<div class="card mt-16">${emptyBlock({ title: 'All bills are paid', text: 'Bills you add here stay on the list until you mark them paid.', actions: `<button class="btn primary" type="button" data-act="new-bill">${ic('plus', 18, 2.6)}Add a bill</button>` })}</div>`)
       : (paid.length ? `<div class="list mt-16">${paid.map(row).join('')}</div>` : `<div class="card mt-16"><div class="empty"><h3>No paid bills yet</h3></div></div>`)}
   </div>`;
 }

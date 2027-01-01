@@ -5,14 +5,15 @@ A mobile expense tracker and budget manager. It runs in the phone's browser and 
 ## What it does
 
 **Expenses**
-- Note each expense with an **Expected** amount and an **Actual** amount, side by side.
+- A new expense asks for five things, in order: amount, category, what it was for (optional), paid with (optional) and date. Category and Paid with are drop-down lists, and you can create a new one from inside the list.
+- To add an **Expected** amount, a due date, a receivable, a payable or a note, save the expense, tap it to open it, then open **More options**.
 - The **Sheet view** on the Expenses tab shows the month as columns: Item · Expected · Actual · Diff, with totals.
-- **Reusable titles**: save titles such as "Petrol" or "Electricity Bill" with a default category, payment method and expected amount. Picking one fills the form in for you.
+- **Reusable titles**: save titles such as "Petrol" or "Electricity Bill" with a default category, payment method and expected amount. Tapping one under Quick add on Home fills the form in for you.
 - **Categories**: Fuel, Grocery, Eat Outs Friends, Eat Outs Family, Clothing, School Fees, Mobile Bills, Utility Bills and Other. You can add your own, each with an icon, a colour and a budget.
 - **Paid with**: Debit Card, Credit Card, Cash and Direct Bank Account. You can add others such as JazzCash, Easypaisa or Cheque.
-- **Due dates**: set a due date on any expense. Unpaid ones show on Home and under More → Due dates (Overdue, Next 7 days, Later), each with a one-tap "Mark paid".
-- **Receivables**: when you pay for something someone owes you back, open "Add more" on the expense and pick **Receivable**. Write who owes you, then tick **Received** when the money comes back.
-- **Payables**: when someone pays for you, or you buy on credit, pick **Payable** and write who you owe. Tick **Paid back** once you have paid them.
+- **Due dates**: add a bill from More → Due dates, or set a due date on a saved expense. Unpaid ones show on Home and under More → Due dates (Overdue, Next 7 days, Later), each with a one-tap "Mark paid".
+- **Receivables**: when you pay for something someone owes you back, open the saved expense, tap **More options** and pick **Receivable**. Write who owes you, then tick **Received** when the money comes back.
+- **Payables**: when someone pays for you, or you buy on credit, pick **Payable** in the same place and write who you owe. Tick **Paid back** once you have paid them.
 - **Loans**: money you lent or borrowed with no purchase behind it. Add one from More → Receivables (**Add money you lent**) or More → Payables (**Add money you borrowed**). Loans never count as spending. Record repayments as they come, in parts if needed; a loan closes once it is fully repaid.
 - More → Receivables and More → Payables group open items and loans by person, with a "Mark all" button. Home shows both totals under **To do**.
 - **CSV export** (a month, or everything) lists expenses first, then loans under their own heading with what has been repaid.

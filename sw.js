@@ -1,5 +1,5 @@
 /* Expenser service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'expenser-v1.6.0';
+const VERSION = 'expenser-v1.7.0';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './js/icons.js', './js/core.js', './js/ui.js', './js/screens.js', './js/pages.js', './js/forms.js', './js/promo.js', './js/barakah.js', './js/suggest.js', './js/backup.js',
