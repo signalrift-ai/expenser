@@ -18,6 +18,20 @@ function methodChipsHTML(selected) {
     + `<button type="button" class="chip add" data-method="__new">${ic('plus', 16, 2.4)}New</button>`;
 }
 
+/* A drop-down field: shows the choice, and opens a list right underneath it. */
+function dropdownHTML(key, label, { selected, items, placeholder, addText, noneText = '' }) {
+  const it = items.find((x) => x.id === selected);
+  const opt = (id, icon, color, name, cls = '') => `<button type="button" class="dd-opt ${cls} ${id === selected ? 'on' : ''}" data-dd-pick="${esc(id)}" aria-pressed="${id === selected}">${bubble(icon, color, 'sm', 17)}<span>${esc(name)}</span>${id === selected ? ic('check', 18, 2.6) : ''}</button>`;
+  return `<button type="button" class="input dd-btn" data-dd-toggle="${key}" aria-expanded="false" aria-controls="dd-${key}" aria-label="${esc(`${label}: ${it ? it.name : placeholder}`)}">
+      ${it ? `${bubble(it.icon, it.color, 'sm', 17)}<span>${esc(it.name)}</span>` : `<span class="ph">${esc(placeholder)}</span>`}${ic('down', 20, 2.4)}
+    </button>
+    <div class="dd-list" id="dd-${key}" role="group" aria-label="${esc(label)}" hidden>
+      ${items.map((x) => opt(x.id, x.icon, x.color, x.name)).join('')}
+      ${noneText && it ? opt('', 'x', 'var(--text-3)', noneText) : ''}
+      ${opt('__new', 'plus', 'var(--brand)', addText, 'add')}
+    </div>`;
+}
+
 /* ======================= EXPENSE FORM ======================= */
 function openExpenseForm({ id = null, preset = {} } = {}) {
   const editing = id ? S.expenses.find((x) => x.id === id) : null;
@@ -31,9 +45,13 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
   };
   const KINDS = ['receivable', 'payable'];
   const f = { cat: e.categoryId, method: e.methodId, done: Object.fromEntries(KINDS.map((k) => [k, ledgerDone(e, k)])) };
-  // Optional parts stay folded away until they are needed (or already have a value).
+  // Optional parts only show when they already have a value, or are picked from More options.
   const extra = { expected: e.expected != null, due: !!e.dueDate, receivable: ledgerOn(e, 'receivable'), payable: ledgerOn(e, 'payable'), note: !!e.note };
+  // A new expense stays short: More options is for editing, or when one of those parts came filled in.
+  const showMore = !!editing || Object.values(extra).some(Boolean);
   const c = cur();
+  const catDD = () => dropdownHTML('cat', 'Category', { selected: f.cat, items: S.categories, placeholder: 'Choose a category', addText: 'Create a new category' });
+  const methodDD = () => dropdownHTML('method', 'Paid with', { selected: f.method, items: S.methods, placeholder: 'Choose how you paid', addText: 'Add another way to pay', noneText: 'Not set' });
   const EXTRAS = [
     { id: 'expected', icon: 'target', name: 'Expected amount', color: 'var(--brand)' },
     { id: 'due', icon: 'clock', name: 'Due date', color: 'var(--warn)' },
@@ -49,30 +67,24 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
     </div>
 
     <div class="field">
-      <label class="lbl" for="fTitle">What was it for?</label>
+      <div class="lbl">Category</div>
+      <div data-dd="cat">${catDD()}</div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="fTitle">What was it for? <span class="opt">optional</span></label>
       <input class="input" id="fTitle" name="title" placeholder="e.g. Petrol, Monthly Grocery" autocomplete="off" value="${esc(e.title)}" maxlength="80">
-      <div class="suggest chips scroll" data-suggest></div>
       <label class="flex small" data-save-title style="display:none;margin:10px 2px 0;font-weight:650;color:var(--text-2);gap:8px;min-height:32px;cursor:pointer">
         <input type="checkbox" name="saveTitle" style="width:18px;height:18px;accent-color:var(--brand)"> <span>Save for quick add</span>
       </label>
     </div>
 
     <div class="field">
-      <div class="lbl">Category</div>
-      <div class="chips scroll" data-cats>${catChipsHTML(f.cat)}</div>
-    </div>
-
-    <div class="field">
       <div class="lbl">Paid with <span class="opt">optional</span></div>
-      <div class="chips scroll" data-methods>${methodChipsHTML(f.method)}</div>
+      <div data-dd="method">${methodDD()}</div>
     </div>
 
     <label class="field"><span class="lbl">Date</span><input class="input" type="date" name="date" value="${e.date}" required></label>
-
-    <div class="field">
-      <div class="lbl">Add more <span class="opt">optional</span></div>
-      <div class="chips" data-extras>${EXTRAS.map((x) => `<button type="button" class="chip extra ${extra[x.id] ? 'on' : ''}" style="--c:${x.color}" data-extra="${x.id}" aria-pressed="${extra[x.id]}">${ic(x.icon, 16)}${x.name}</button>`).join('')}</div>
-    </div>
 
     <div class="extra-panel" data-panel="due" ${extra.due ? '' : 'hidden'}>
       <label class="lbl" for="fDue">Due date</label>
@@ -98,6 +110,10 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
       <label class="lbl" for="fNote">Note</label>
       <textarea class="input" id="fNote" name="note" rows="2" placeholder="Anything to remember" maxlength="500">${esc(e.note)}</textarea>
     </div>
+    ${showMore ? `<details class="more-opts">
+      <summary>More options${ic('down', 18, 2.4)}</summary>
+      <div class="chips" data-extras>${EXTRAS.map((x) => `<button type="button" class="chip extra ${extra[x.id] ? 'on' : ''}" style="--c:${x.color}" data-extra="${x.id}" aria-pressed="${extra[x.id]}">${ic(x.icon, 16)}${x.name}</button>`).join('')}</div>
+    </details>` : ''}
     <div data-form-err style="color:var(--danger-text);font-weight:650;font-size:13.5px;text-align:center;min-height:0"></div>`;
 
   const foot = editing
@@ -112,20 +128,27 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
       const inp = { title: q('[name=title]'), expected: q('[name=expected]'), actual: q('[name=actual]'), date: q('[name=date]'), due: q('[name=dueDate]'), paid: q('[name=paid]'), note: q('[name=note]'), saveTitle: q('[name=saveTitle]'),
         who: { receivable: q('[name="who-receivable"]'), payable: q('[name="who-payable"]') } };
 
-      // Keep the chosen chip in view inside its sideways-scrolling row.
-      const reveal = (row) => { const on = $('.chip.on', row); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2; };
-      reveal(q('[data-cats]')); reveal(q('[data-methods]'));
+      const dd = { cat: { box: q('[data-dd=cat]'), html: catDD }, method: { box: q('[data-dd=method]'), html: methodDD } };
+      const openDD = (key) => { // one open at a time; null closes both
+        for (const k in dd) {
+          $('.dd-list', dd[k].box).hidden = k !== key;
+          $('.dd-btn', dd[k].box).setAttribute('aria-expanded', k === key);
+        }
+      };
+      const choose = (key, id) => {
+        f[key] = id;
+        dd[key].box.innerHTML = dd[key].html();
+        fieldErr(dd[key].box, '');
+        $('.dd-btn', dd[key].box).focus({ preventScroll: true });
+      };
 
-      const selectCat = (id) => { f.cat = id; $$('[data-cat]', root).forEach((b) => { const on = b.dataset.cat === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); fieldErr(q('[data-cats]'), ''); reveal(q('[data-cats]')); };
-      const selectMethod = (id) => { f.method = f.method === id ? '' : id; $$('[data-method]', root).forEach((b) => { const on = b.dataset.method === f.method; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); reveal(q('[data-methods]')); };
-
-      const setExtra = (id, on, focus = true) => {
+      const setExtra = (id, on) => {
         extra[id] = on;
         const chip = q(`[data-extra="${id}"]`); chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on);
         if (id === 'expected') {
           q('[data-exp-box]').hidden = !on; q('[data-amounts]').classList.toggle('one', !on);
           q('[data-actual-k]').textContent = on ? 'Actual' : 'Amount';
-          if (on && focus) setTimeout(() => inp.expected.focus(), 30);
+          if (on) setTimeout(() => inp.expected.focus(), 30);
         } else {
           q(`[data-panel="${id}"]`).hidden = !on;
           const first = { due: inp.due, receivable: inp.who.receivable, payable: inp.who.payable, note: inp.note }[id];
@@ -134,30 +157,13 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
         q('[data-form-err]').textContent = '';
       };
 
-      const refreshSuggest = () => {
+      // Offer to save a title once one is typed that isn't saved yet.
+      const refreshSaveTitle = () => {
         const v = inp.title.value.trim().toLowerCase();
-        const all = knownTitles();
-        const hits = (v ? all.filter((t) => t.name.toLowerCase().includes(v) && t.name.toLowerCase() !== v) : all.filter((t) => t.saved)).slice(0, 8);
-        q('[data-suggest]').innerHTML = hits.map((t) => { const cc = catById(t.saved ? t.t.categoryId : t.e.categoryId); return `<button type="button" class="chip" style="--c:${cc.color}" data-title="${esc(t.name)}">${ic(cc.icon, 15)}${esc(t.name)}</button>`; }).join('');
-        const exists = all.some((t) => t.saved && t.name.toLowerCase() === v);
-        q('[data-save-title]').style.display = v && !exists ? 'flex' : 'none';
+        q('[data-save-title]').style.display = v && !S.titles.some((t) => t.name.toLowerCase() === v) ? 'flex' : 'none';
       };
-      const applyTitle = (name) => {
-        inp.title.value = name;
-        const saved = S.titles.find((t) => t.name.toLowerCase() === name.toLowerCase());
-        const past = sortByDateDesc(S.expenses).find((x) => (x.title || '').toLowerCase() === name.toLowerCase());
-        const src = saved ? { categoryId: saved.categoryId, methodId: saved.methodId, expected: saved.expected } : past ? { categoryId: past.categoryId, methodId: past.methodId, expected: past.expected } : null;
-        if (src) {
-          if (src.categoryId) selectCat(catById(src.categoryId).id);
-          if (src.methodId && methodById(src.methodId)) { f.method = ''; selectMethod(src.methodId); }
-          // Carry the usual expected amount over, as before, opening that part of the form.
-          if (src.expected != null && !inp.expected.value) { inp.expected.value = src.expected; setExtra('expected', true, false); }
-        }
-        refreshSuggest();
-      };
-      refreshSuggest();
-
-      inp.title.addEventListener('input', refreshSuggest);
+      refreshSaveTitle();
+      inp.title.addEventListener('input', refreshSaveTitle);
       inp.actual.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
       inp.expected.addEventListener('input', () => { q('[data-form-err]').textContent = ''; });
       for (const k of KINDS) inp.who[k].addEventListener('input', () => { $$(`[data-people="${k}"] [data-person]`, root).forEach((b) => b.classList.toggle('on', b.dataset.person.toLowerCase() === inp.who[k].value.trim().toLowerCase())); });
@@ -165,14 +171,12 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
       root.addEventListener('click', (ev) => {
         const t = ev.target.closest('button');
         if (!t || !root.contains(t)) return;
-        if (t.dataset.title) applyTitle(t.dataset.title);
-        else if (t.dataset.extra) setExtra(t.dataset.extra, !extra[t.dataset.extra]);
-        else if (t.dataset.cat) {
-          if (t.dataset.cat === '__new') openCategoryEditor(null, (nc) => { q('[data-cats]').innerHTML = catChipsHTML(nc.id); f.cat = nc.id; reveal(q('[data-cats]')); });
-          else selectCat(t.dataset.cat);
-        } else if (t.dataset.method) {
-          if (t.dataset.method === '__new') openMethodEditor(null, (nm) => { q('[data-methods]').innerHTML = methodChipsHTML(nm.id); f.method = nm.id; reveal(q('[data-methods]')); });
-          else selectMethod(t.dataset.method);
+        if (t.dataset.extra) setExtra(t.dataset.extra, !extra[t.dataset.extra]);
+        else if (t.dataset.ddToggle) openDD(t.getAttribute('aria-expanded') === 'true' ? null : t.dataset.ddToggle);
+        else if (t.dataset.ddPick !== undefined) {
+          const key = t.closest('[data-dd]').dataset.dd;
+          if (t.dataset.ddPick === '__new') (key === 'cat' ? openCategoryEditor : openMethodEditor)(null, (made) => choose(key, made.id));
+          else choose(key, t.dataset.ddPick);
         } else if (t.dataset.person) {
           const k = t.closest('[data-people]').dataset.people;
           inp.who[k].value = t.dataset.person; fieldErr(inp.who[k], '');
@@ -207,7 +211,7 @@ function openExpenseForm({ id = null, preset = {} } = {}) {
         const err = q('[data-form-err]');
         if (expected == null && actual0 == null) { err.textContent = 'Enter an amount.'; inp.actual.focus(); return; }
         if ((expected != null && expected < 0) || (actual0 != null && actual0 < 0)) { err.textContent = 'Amounts cannot be negative.'; return; }
-        if (!f.cat) { fieldErr(q('[data-cats]'), 'Pick a category.'); q('[data-cats]').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+        if (!f.cat) { fieldErr(dd.cat.box, 'Choose a category.'); dd.cat.box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         if (!inp.date.value) { err.textContent = 'Pick a date.'; return; }
         // A bill with a due date is paid only when ticked; anything else is paid once it has an amount spent.
         const paid = dueDate ? inp.paid.checked : actual0 != null;
